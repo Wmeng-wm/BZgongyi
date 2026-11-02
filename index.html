@@ -856,8 +856,10 @@ function braidCoverage(D,w,ppi,sp,craft){
   const gap=w*(1/Math.max(c1,1e-9)-1);                        // 当前孔径，C1≥1 → 0
   return {single:c1,total:1-(1-c1)*(1-c1),gap:gap};
 }
-// 输出外径：芯棒 D + 2×丝径 d（单侧一层丝厚）
-function braidOuterDia(D,d){return (D>0?D:0)+2*(d>0?d:0)}
+// 两向纱线交织，交叉点单侧叠 2 层丝厚：OD = D + 2×(2t)
+const BRAID_STRAND_LAYERS=2;
+function braidWallThickness(d){return BRAID_STRAND_LAYERS*(d>0?d:0)}
+function braidOuterDia(D,d){return (D>0?D:0)+2*braidWallThickness(d)}
 // 单条纱线的铺展宽度：圆丝 = 直径，扁丝 = 带宽
 function braidStrandWidth(){
   return document.getElementById('wireShape').value==='flat'?bv('flatW'):bv('wire');
@@ -880,26 +882,26 @@ function braidShapeChange(){
   document.getElementById('flatW').classList.toggle('hidden',!flat);
   const lb=document.getElementById('wireLabel'),wi=document.getElementById('wire');
   lb.textContent=flat?'厚度 t×宽 W (mm)':'丝径 d (mm)';
-  wi.title=flat?'扁丝：单条带厚度（外径 = 芯棒 D + 2×厚度）':'圆丝：单根丝直径（丝宽 = 直径 × 股数）';
+  wi.title=flat?'扁丝：单条带厚度（两向交织单侧 2 层，外径 = 芯棒 D + 4×厚度）':'圆丝：单根丝直径（两向交织单侧 2 层，外径 = 芯棒 D + 4×直径；丝宽 = 直径 × 股数）';
   braidCalc();
 }
 // 脱模后外径：编织角 θ 由 PPI 决定，脱模后朝「自然角 θₙ」放松
-//   Dm = 芯棒 D + 丝厚（编织层中径），P = (锭数/div)×25.4/PPI，tanθ = π·Dm/P
+//   Dm = 芯棒 D + 2×丝厚（单侧两层，编织层中径），P = (锭数/div)×25.4/PPI，tanθ = π·Dm/P
 //   Δ  = (sinθₙ − sinθ) / sinθₙ    （0 = 正好在自然角；>0 = 低角，脱模会回弹变粗；<0 = 高角，回弹变细）
-//   脱模外径 = 在模外径 × (1 + λ·Δ)   λ = 回弹系数；变化幅度不超过 λ
+//   k = 1 + λ·Δ（只缩放编织层中径），脱模外径 = Dm×k + 2×丝厚
 //   θₙ、λ 是代码里的标定常数（界面上不展示）：θₙ 取中立项标准值；λ 建议按实测反算后改这里
 const BRAID_NAT_ANGLE=54.7;   // 脱模自然角 θₙ (°)
 const BRAID_REBOUND=0.1;      // 回弹系数 λ（0=不回弹，1=完全回弹；实测标定后改此值）
 function braidOffMandrel(D,d,ppi,sp,craft){
-  const t=d>0?d:0,Dm=(D>0?D:0)+t;
+  const wall=braidWallThickness(d),Dm=(D>0?D:0)+wall;
   const P=(sp/getPitchDivisor(craft))*(25.4/ppi);
   if(!(Dm>0)||!(P>0))return null;
   const th=Math.atan(Math.PI*Dm/P),sn=Math.sin(th);
   const ang=Math.min(89,Math.max(1,BRAID_NAT_ANGLE)),lam=Math.min(1,Math.max(0,BRAID_REBOUND));
   const snN=Math.sin(ang*Math.PI/180);
   if(!(snN>0))return null;
-  const on=Dm+t,delta=(snN-sn)/snN;
-  return {od:on*(1+lam*delta),onMandrel:on,delta:delta*100,angle:th*180/Math.PI,lam:lam,nat:ang};
+  const on=Dm+wall,delta=(snN-sn)/snN,meanOff=Dm*(1+lam*delta);
+  return {od:meanOff+wall,onMandrel:on,meanDiameter:meanOff,delta:delta*100,angle:th*180/Math.PI,lam:lam,nat:ang};
 }
 function braidCalc(){
   const sp=bv('spindles'),D=bv('mandrel'),ppi=bv('ppi'),len=bv('length'),craft=document.getElementById('craft').value;
@@ -941,7 +943,7 @@ function braidBuildPreview(){
   const spec=flat?`扁丝 厚 ${d.toFixed(3)} × 宽 ${bv('flatW').toFixed(3)} mm`:`圆丝 直径 ${d.toFixed(3)} mm`;
   document.getElementById('preview').value=`【编织工艺参数参考】
 工艺：${craftText(document.getElementById('craft').value)}
-锭数：${sp} 锭 | 芯棒直径：${D.toFixed(3)} mm | ${spec}，${n} 股 → 丝宽 ${w>0?w.toFixed(3):'-'} mm（外径按丝厚 ${d.toFixed(3)} mm 计）
+锭数：${sp} 锭 | 芯棒直径：${D.toFixed(3)} mm | ${spec}，${n} 股 → 丝宽 ${w>0?w.toFixed(3):'-'} mm（两向交织单侧 2 层，按丝厚 ${d.toFixed(3)} mm 计）
 目数：${ppi} PPI | 节距：${document.getElementById('pitchOut').textContent} mm | 成品长度：${len} m
 
 计算结果：

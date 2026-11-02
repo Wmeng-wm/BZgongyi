@@ -153,7 +153,7 @@ near(pct('cover') / 100, exp0, 0.0005, `覆盖率 ${txt('cover')}（手算 ${(ex
 const hyp0 = Math.hypot(pitch0, Math.PI * D0);
 const areaC1 = (N0 / 2) * w0 * hyp0 / (Math.PI * D0 * pitch0);
 near(areaC1, c1_0, 1e-9, '两种推导（截面法 / 面积法）一致');
-eq(txt('od'), (D0 + 2 * d0).toFixed(3), '输出外径 = D + 2d = 8.060');
+eq(txt('od'), (D0 + 4 * d0).toFixed(3), '输出外径 = D + 4d = 8.120');
 
 // ---------- 5. 覆盖率与孔径公式 ----------
 section('5. 覆盖率与孔径公式');
@@ -234,18 +234,19 @@ const c1x1 = coverOf({ spindles: 144, mandrel: 8, wire: 0.03, shares: 1, wireSha
 const c1x2 = coverOf({ spindles: 144, mandrel: 8, wire: 0.03, shares: 1, wireShape: 'round', ppi: 55, length: 10, craft: '1x2' });
 ok(c1x1 > c1x2, `1x1（节距更小/角更周向）覆盖率高于 1x2（${c1x1}% > ${c1x2}%）`);
 
-// ---------- 6. 输出外径（OD = D + 2×丝厚：圆丝=直径，扁丝=厚度） ----------
+// ---------- 6. 输出外径（两向交织单侧 2 层：OD = D + 4×丝厚） ----------
 section('6. 输出外径行为');
 const odOf = (wire, mandrel = 8, shares = 1, wireShape = 'round', flatW = 0.1) => {
   setInputs({ mandrel, wire, shares, wireShape, flatW }); ctx.braidCalc(); return txt('od');
 };
-eq(odOf(0.03), '8.060', 'D=8, d=0.03 → 8 + 2×0.03 = 8.060');
-eq(odOf(0.05), '8.100', 'D=8, d=0.05 → 8 + 2×0.05 = 8.100');
-eq(odOf(0.03, 10), '10.060', 'D=10, d=0.03 → 10.060');
+eq(odOf(0.03), '8.120', 'D=8, d=0.03 → 8 + 4×0.03 = 8.120');
+eq(odOf(0.05), '8.200', 'D=8, d=0.05 → 8 + 4×0.05 = 8.200');
+eq(odOf(0.03, 10), '10.120', 'D=10, d=0.03 → 10.120');
 eq(odOf(0), '8.000', '丝径 0 → 外径 = 芯棒 8.000');
-eq(odOf(0.03, 8, 4, 'flat', 0.2), '8.060', '扁丝外径按厚度 0.03 算，跟宽度 0.2 无关');
-eq(odOf(0.05, 8, 1, 'flat', 0.3), '8.100', '扁丝厚 0.05、宽 0.3 → 外径 8.100（不是 8.7）');
-eq(odOf(0.03, 8, 9, 'round'), '8.060', '圆丝 9 股：平铺一层，外径仍 8.060');
+eq(odOf(0.03, 8, 4, 'flat', 0.2), '8.120', '扁丝外径按厚度 0.03 两层算，跟宽度 0.2 无关');
+eq(odOf(0.05, 8, 1, 'flat', 0.3), '8.200', '扁丝厚 0.05、宽 0.3 → 外径 8.200（不是 8.8）');
+eq(odOf(0.03, 8, 9, 'round'), '8.120', '圆丝 9 股：股数为横向平铺，外径仍 8.120');
+eq(ctx.braidWallThickness(0.03), 0.06, '两向交织单侧壁厚 = 2×丝厚');
 
 // ---------- 7. 丝宽：圆丝=直径×股数；扁丝=带宽×股数 ----------
 section('7. 丝宽推算（圆丝直径 / 扁丝厚×宽）');
@@ -290,7 +291,7 @@ run({ spindles: 144, mandrel: 8, wire: 0.03, shares: '', wireShape: 'round', fla
 ok(document.getElementById('preview').value.includes('圆丝 直径 0.030 mm，1 股 → 丝宽 0.030 mm'), '圆丝报告写直径与股数');
 run({ spindles: 144, mandrel: 8, wire: 0.03, shares: 2, wireShape: 'flat', flatW: 0.1, ppi: 55, length: 10 });
 ok(document.getElementById('preview').value.includes('扁丝 厚 0.030 × 宽 0.100 mm，2 股 → 丝宽 0.200 mm'), '扁丝报告写厚×宽与股数');
-ok(document.getElementById('preview').value.includes('外径按丝厚 0.030 mm 计'), '报告注明外径按丝厚');
+ok(document.getElementById('preview').value.includes('两向交织单侧 2 层，按丝厚 0.030 mm 计'), '报告注明外径按两层丝厚');
 // 只读：手改会被重算覆盖
 setInputs({ bwidth: 9, wire: 0.03, shares: 1, wireShape: 'round' }); ctx.braidCalc();
 eq(val('bwidth'), '0.030', '只读丝宽被自动重算覆盖');
@@ -393,14 +394,16 @@ const offOf = (o) => {
   ctx.braidSync('ppi'); ctx.braidCalc(); return parseFloat(txt('odOff'));
 };
 // 常数：θₙ=54.7°、λ=0.1（见 index.html 的 BRAID_NAT_ANGLE / BRAID_REBOUND）
-const Dm0 = 8 + 0.03, P55 = 72 * 25.4 / 55;
+const wall0 = 2 * 0.03, Dm0 = 8 + wall0, P55 = 72 * 25.4 / 55;
 const sn0 = Math.sin(Math.atan(Math.PI * Dm0 / P55)), snN = Math.sin(54.7 * Math.PI / 180);
-const onMandrel = Dm0 + 0.03;
-const expOff = onMandrel * (1 + 0.1 * (snN - sn0) / snN);
+const onMandrel = Dm0 + wall0, meanOff = Dm0 * (1 + 0.1 * (snN - sn0) / snN);
+const expOff = meanOff + wall0;
 near(ctx.braidOffMandrel(8, 0.03, 55, 144, '1x2').od, expOff, 1e-12, `braidOffMandrel 手算一致 ${expOff.toFixed(4)} mm`);
 near(offOf({}), expOff, 0.002, `默认脱模外径 ${txt('odOff')} mm（手算 ${expOff.toFixed(3)}）`);
 eq(txt('odOffSub'), 'mm（+2.6%）', `脱模外径标注回弹比例 ${txt('odOffSub')}`);
 ok(parseFloat(txt('odOff')) > parseFloat(txt('od')), '低编织角（37°<自然角）→ 脱模后变粗');
+eq(ctx.braidOffMandrel(8, 0.03, 55, 144, '1x2').onMandrel.toFixed(3), txt('od'), '脱模模型在模外径与输出外径一致');
+near(ctx.braidOffMandrel(8, 0.03, 55, 144, '1x2').meanDiameter, meanOff, 1e-12, '回弹比例只作用于编织层中径');
 // PPI 越高（编织角越大）→ 脱模后越细
 const off10 = offOf({ ppi: 10 }), off55 = offOf({ ppi: 55 }), off200 = offOf({ ppi: 200 });
 ok(off10 > off55 && off55 > off200, `PPI↑ → 脱模外径↓（10: ${off10}，55: ${off55}，200: ${off200}）`);
