@@ -422,5 +422,55 @@ eq(txt('odOff'), '-', 'PPI 为空 → 脱模外径 -');
 
 eq(missing.size, 0, '脚本引用的元素均存在于页面（编织 / 克重 / 强度，无增厚系数、无反推残留）', [...missing].join(', '));
 
+// ---------- 9. 伺服报警查询（MR-JE） ----------
+section('9. 伺服报警查询（MR-JE）');
+ok(html.includes('<span>工具</span>'), '底部导航最后一栏改名为「工具」');
+ok(html.includes("calib:'工具'"), '最后一页标题为「工具」');
+for (const id of ['calib-alarm', 'almQuery', 'almList', 'almCount']) {
+  ok(html.includes(`id="${id}"`), `存在 #${id}`);
+}
+ok(html.includes('伺服报警'), '「工具」页有伺服报警入口');
+const alarmCode = scriptBlocks.find(c => c.includes('// ========== 伺服报警查询'));
+ok(!!alarmCode, '定位到伺服报警脚本');
+if (alarmCode) {
+  new vm.Script(alarmCode).runInContext(ctx);
+  eq(ctx.alarmNorm('AL.20'), '20', 'AL.20 规范化为 20');
+  eq(ctx.alarmNorm('al20'), '20', 'al20 规范化为 20');
+  eq(ctx.alarmNorm('20.1'), '20.1', '子代码 20.1 保留');
+  ok(ctx.alarmMatch({ c: 'AL.20', n: '编码器异常2', cause: '', fix: '' }, '20'), '输入 20 命中 AL.20');
+  ok(ctx.alarmMatch({ c: 'AL.20', n: '编码器异常2', cause: '', fix: '' }, 'al20'), '输入 al20 命中 AL.20');
+  ok(ctx.alarmMatch({ c: 'AL.20', n: '编码器正常通信异常1', cause: '', fix: '', subs: [['20.1', '接收数据错误1', '']] }, '20.1'), '子代码 20.1 命中 AL.20');
+  ok(ctx.alarmMatch({ c: 'AL.20', n: '编码器正常通信异常1', cause: '', fix: '' }, '编码器'), '中文关键词命中');
+  ok(!ctx.alarmMatch({ c: 'AL.20', n: '编码器正常通信异常1', cause: '', fix: '' }, '过压'), '无关关键词不命中');
+  eq(vm.runInContext('SERVO_ALARMS.length', ctx), 61, '主码共 61 项（报警 37 / 警告 24）');
+  eq(vm.runInContext('SERVO_ALARMS.reduce((n, a) => n + a.subs.length, 0)', ctx), 168, '子码共 168 个');
+  const codes = vm.runInContext('SERVO_ALARMS.map(a => a.c)', ctx);
+  eq(new Set(codes).size, codes.length, '报警代码无重复');
+  ok(!codes.includes('AL.11'), '不含手册外的 AL.11');
+  ok(vm.runInContext("SERVO_ALARMS.every(a => a.c && a.n && a.k && a.cause && a.fix && a.c.indexOf('AL.') === 0)", ctx), '每条主码都有代码/名称/级别/原因/处理');
+  ok(vm.runInContext("SERVO_ALARMS.every(a => a.subs && a.subs.length && a.subs.every(x => x[0] && x[1]))", ctx), '每条主码都带子码（代码+名称）');
+  const allSubs = vm.runInContext('SERVO_ALARMS.flatMap(a => a.subs.map(x => x[0]))', ctx);
+  eq(new Set(allSubs).size, allSubs.length, '子码无重复');
+  eq(vm.runInContext("SERVO_ALARMS.find(a => a.c === 'AL.16').subs.length", ctx), 12, 'AL.16 有 12 个子码');
+  const e163 = vm.runInContext("alarmEntries('16.3')", ctx);
+  eq(e163.length, 1, '输入 16.3 只出一项');
+  eq(e163[0].code, 'AL.16.3', '16.3 展开为 AL.16.3');
+  ok(e163[0].name.includes('编码器初期通信异常1') && e163[0].name.includes('接收数据错误3'), '16.3 名称含主项与子码名');
+  ok(e163[0].cause.length > 0 && e163[0].fix.length > 0, '16.3 带原因与处理');
+  const e251 = vm.runInContext("alarmEntries('25.1')", ctx);
+  eq(e251[0].code, 'AL.25.1', '25.1 展开为 AL.25.1');
+  const e16 = vm.runInContext("alarmEntries('16')", ctx);
+  eq(e16[0].subs.length, 12, '输入 16 列出全部子码');
+  eq(document.getElementById('almCount').textContent, '共 61 项（报警 37 / 警告 24）· 含 168 个子码', '初始显示总数与子码数');
+  document.getElementById('almQuery').value = '16.3';
+  ctx.alarmRender();
+  const list = document.getElementById('almList').innerHTML;
+  ok(list.includes('AL.16.3') && list.includes('接收数据错误3'), '输入 16.3 渲染子码条目');
+  document.getElementById('almQuery').value = '9F';
+  ctx.alarmRender();
+  ok(document.getElementById('almList').innerHTML.includes('AL.9F'), '输入 9F 命中电池警告');
+  ok(document.getElementById('almList').innerHTML.includes('9F.1'), 'AL.9F 展开列出子码');
+}
+
 console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
 process.exit(fail === 0 ? 0 : 1);

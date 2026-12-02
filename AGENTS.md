@@ -17,7 +17,7 @@
 | 缝合 | 单锭机 W/D/P 互算；双锭机按线号/锭数/PPI/目标外径反推 D 数；D/dtex/Tex 互转 |
 | 克重 | 金属丝/纤维丝重量长度换算、强度换算、克重转张力 |
 | 齿轮 | 按 A/B/C/D 齿轮组合匹配目标 PPI/节距，附调整教程与变频器参数 |
-| 校准 | 分丝机倍率重算、移动量校准（含 LCP/UHMWPE 实测三点校准模型） |
+| 工具 | 分丝机倍率重算、移动量校准（含 LCP/UHMWPE 实测三点校准模型）、MR-JE 伺服报警查询（61 主项 + 168 子码） |
 
 ## 2. 技术架构
 
@@ -54,6 +54,24 @@ npx wrangler deploy             # 2. 部署到 Cloudflare Workers
 - `src/worker.js`：**自动生成文件，禁止手改**，改完 `index.html` 必须重新跑 `build.py`
 
 ## 4. 最近改动记录
+
+### 2026-12-02：最后一栏改为「工具」，新增 MR-JE 伺服报警查询（全码表）
+
+- 底部导航「校准」→「工具」，`pageTitles.calib = '工具'`；`#page-calib` 的 segment 改为 3 项
+  （分丝机倍率 / 移动量校准 / 伺服报警），按钮用 `data-mode`，`calibSwitch(mode)` 统一切换 `#calib-ratio|dist|alarm`
+- 报警数据来自 **MELSERVO-JE 故障排除手册 SH(NA)030166**（1.2 Alarm list / 1.3 Warning list）：
+  - `SERVO_ALARMS`：**61 个主项**（报警 37 / 警告 24），每项 `{c,n,k,cause,fix,subs}`
+  - `subs`：**168 个 Detail 子码**（`[代码, 中文名, 专属提示]`），与手册逐条对应
+- 查询逻辑：
+  - `alarmNorm()` 去掉 `AL` 前缀与非法字符；`alarmMatch()` 支持主码、子码、中文关键词
+  - `alarmEntries()`：输 `16.3` 只出 `AL.16.3` 单条（子码名 + 提示 + 主项原因/处理）；
+    输 `16` 出主项并展开全部 12 个子码；代码前缀优先于正文关键词，避免 `160V` 误命中 `16`
+  - `alarmRender()` 渲染 `<details>` 列表，计数显示「共 61 项（报警 37 / 警告 24）· 含 168 个子码」
+- 修正旧表错误（旧 36 条版）：删除手册不存在的 `AL.11`；`AL.EC` 是过载警告2（旧写成超程）；
+  补齐 1E/1F/34/36/39/3E/47/54/56/61/8A/88 及 90/91/97/99/9B/E3/E4/E7/E8/ED/F0/F2/F3/F5/F6 等警告
+- 样式：`.alm-note`（黄色子码提示）、`.alm-subs/.alm-sub/.alm-sub-code/.alm-sub-note`（子码列表）
+- `node tests/braid.test.mjs` → **218 项断言全绿**（新增子码总数/无重复/16.3、25.1 展开/警告子码等）
+- 已部署（Version ID `ac2c9bf8-e372-4fe1-a258-29e20be82115`），生产域名与 workers.dev 均返回 HTTP 200
 
 ### 2026-11-02：修正编织页输出外径与脱模回弹模型（已部署）
 

@@ -141,6 +141,25 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
   box-shadow:0 1px 3px rgba(0,0,0,0.08),0 0 0 0.5px rgba(0,0,0,0.04);
 }
 
+/* 伺服报警查询 */
+.alm-item{border-bottom:1px solid rgba(60,60,67,0.08)}
+.alm-item:last-child{border-bottom:0}
+.alm-item summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer}
+.alm-item summary::-webkit-details-marker{display:none}
+.alm-item summary::after{content:'›';color:var(--text3);font-size:16px;transition:transform .2s}
+.alm-item[open] summary::after{transform:rotate(90deg)}
+.alm-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:var(--blue);min-width:52px;font-size:13px}
+.alm-name{flex:1;font-size:14px}
+.alm-tag{font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(255,59,48,0.10);color:var(--red);font-weight:600}
+.alm-tag.warn{background:rgba(255,149,0,0.14);color:var(--orange)}
+.alm-body{padding:0 16px 14px;font-size:12px;color:var(--text2);line-height:1.7}
+.alm-body b{color:var(--text);font-weight:600}
+.alm-note{background:#FFF6E8;color:#8A5A00;border-radius:8px;padding:6px 9px;margin-bottom:8px;font-size:12px;line-height:1.6}
+.alm-subs{margin-top:10px;border-top:1px dashed rgba(60,60,67,0.12);padding-top:8px}
+.alm-sub{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--text2);padding:2px 0}
+.alm-sub-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue);font-size:11px;min-width:46px}
+.alm-sub-note{font-size:11px;color:var(--text3);padding:0 0 4px 54px;line-height:1.6}
+
 /* KPI cards */
 .kpi{
   background:#F8F8FA;border-radius:10px;padding:12px;text-align:center;
@@ -745,12 +764,13 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
   </div>
 </div>
 
-<!-- ====== 产线校准 ====== -->
+<!-- ====== 工具（产线校准 + 伺服报警） ====== -->
 <div class="page" id="page-calib">
   <div class="card">
     <div class="segment" id="calibMode">
-      <button class="active" onclick="calibSwitch('ratio')">分丝机倍率</button>
-      <button onclick="calibSwitch('dist')">移动量校准</button>
+      <button class="active" data-mode="ratio" onclick="calibSwitch('ratio')">分丝机倍率</button>
+      <button data-mode="dist" onclick="calibSwitch('dist')">移动量校准</button>
+      <button data-mode="alarm" onclick="calibSwitch('alarm')">伺服报警</button>
     </div>
   </div>
 
@@ -783,6 +803,18 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       </div>
     </div>
   </div>
+
+  <div id="calib-alarm" class="hidden">
+    <div class="card">
+      <div class="muted mb8" style="font-size:11px">三菱 MELSERVO-JE 伺服放大器（MR-JE 系列）· 输入代码或关键词</div>
+      <input id="almQuery" type="text" placeholder="如 AL.16.3 / 16 / 编码器" autocomplete="off" oninput="alarmRender()">
+      <div class="muted" id="almCount" style="font-size:11px;margin-top:8px"></div>
+    </div>
+    <div id="almList"></div>
+    <div class="card">
+      <div class="muted" style="font-size:11px;line-height:1.7">复位：断开控制电源再上电，或输入 RES 信号。AL.24 / AL.32 等硬件类报警请先排除电机接线、绝缘与接地后再复位；AL.25 / AL.92 / AL.9F 等绝对位置类需更换电池并重新执行原点设定。</div>
+    </div>
+  </div>
 </div>
 
 <!-- Tab Bar -->
@@ -809,13 +841,13 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
   </button>
   <button class="tab-btn" data-page="calib" onclick="switchPage('calib')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-    <span>校准</span>
+    <span>工具</span>
   </button>
 </div>
 
 <script>
 // ========== Tab Navigation ==========
-const pageTitles = {braid:'编织计算',coil:'绕丝/缆绳',single:'缝合线',weight:'克重转换',gear:'齿轮反查',calib:'产线校准'};
+const pageTitles = {braid:'编织计算',coil:'绕丝/缆绳',single:'缝合线',weight:'克重转换',gear:'齿轮反查',calib:'工具'};
 function switchPage(name){
   document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none'});
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -2598,9 +2630,8 @@ function gearSearch(){
 
 // ========== 产线校准 ==========
 function calibSwitch(mode){
-  document.getElementById('calib-ratio').classList.toggle('hidden',mode!=='ratio');
-  document.getElementById('calib-dist').classList.toggle('hidden',mode!=='dist');
-  document.querySelectorAll('#calibMode button').forEach((b,i)=>b.classList.toggle('active',(i===0)===(mode==='ratio')));
+  ['ratio','dist','alarm'].forEach(m=>document.getElementById('calib-'+m).classList.toggle('hidden',m!==mode));
+  document.querySelectorAll('#calibMode button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
 }
 function calibRatio(){
   const a=parseFloat(document.getElementById('cb_setLen').value),b=parseFloat(document.getElementById('cb_realLen').value),c=parseFloat(document.getElementById('cb_curRatio').value);
@@ -2628,6 +2659,233 @@ window.addEventListener('DOMContentLoaded',()=>{
   strengthToggleFields();
   weightCalc();
 });
+</script>
+<script>
+// ========== 伺服报警查询（三菱 MELSERVO-JE） ==========
+// 数据来源：MELSERVO-JE Servo Amplifier Instruction Manual (Troubleshooting) SH(NA)030166
+// 1.2 Alarm list / 1.3 Warning list，主码 + 全部 Detail 子码
+const SERVO_ALARMS = [
+{c:'AL.10',n:'欠电压',k:'报警',cause:'电源电压过低（约 160V 以下）、瞬时停电、缺相或 L1/L2/L3 接线松动。',fix:'测量并恢复三相电源电压；检查接线与连接器；排除瞬停后重新上电。',subs:[
+['10.1','电源电压下降',''],['10.2','母线电压下降','']]},
+{c:'AL.12',n:'存储器异常1（RAM）',k:'报警',cause:'放大器内部 RAM 读写异常，多由内部故障或强噪声干扰引起。',fix:'断电重启；重复出现更换放大器；检查接地与噪声源。',subs:[
+['12.1','RAM 错误1',''],['12.2','RAM 错误2',''],['12.3','RAM 错误3',''],['12.4','RAM 错误4',''],['12.5','RAM 错误5','']]},
+{c:'AL.13',n:'时钟异常',k:'报警',cause:'内部时钟电路异常（时钟1/2）。',fix:'断电重启；重复出现更换放大器。',subs:[
+['13.1','时钟异常1',''],['13.2','时钟异常2','']]},
+{c:'AL.14',n:'控制异常',k:'报警',cause:'控制处理异常：CPU、参数或噪声导致控制处理出错。',fix:'断电重启；核对参数设定；重复出现更换放大器。',subs:[
+['14.1','控制处理异常1',''],['14.2','控制处理异常2',''],['14.3','控制处理异常3',''],['14.4','控制处理异常4',''],['14.5','控制处理异常5',''],['14.6','控制处理异常6',''],['14.7','控制处理异常7',''],['14.8','控制处理异常8',''],['14.9','控制处理异常9',''],['14.A','控制处理异常10','']]},
+{c:'AL.15',n:'存储器异常2（EEP-ROM）',k:'报警',cause:'EEP-ROM 读写异常：上电时或运行中数据写入/校验失败，或写入次数超限。',fix:'断电重启；减少参数/点位表频繁写入；重复出现更换放大器。',subs:[
+['15.1','上电时 EEP-ROM 异常',''],['15.2','运行中 EEP-ROM 异常','']]},
+{c:'AL.16',n:'编码器初期通信异常1',k:'报警',cause:'上电时放大器与编码器通信失败：编码器电缆断线/短路、插头未插紧、屏蔽不良或编码器本体故障。',fix:'检查编码器电缆插头与线束、屏蔽层接地；仍报警则更换电机或放大器。',subs:[
+['16.1','接收数据错误1','上电瞬间接收错误：先查编码器插头是否插紧、电缆有无断线。'],
+['16.2','接收数据错误2','与 16.1 相同，按 16.1 的检查步骤处理。'],
+['16.3','接收数据错误3','常见为编码器电缆未接好，或两线/四线制参数错误（A 型 Pr.PC22、B 型 Pr.PC04）。'],
+['16.5','发送数据错误1','发送方向错误：检查编码器电源与电缆。'],
+['16.6','发送数据错误2','与 16.5 相同，检查电缆与编码器供电。'],
+['16.7','发送数据错误3','与 16.5 相同，检查电缆与编码器供电。'],
+['16.A','处理错误1','通信数据处理异常，多为编码器或放大器内部故障。'],
+['16.B','处理错误2',''],['16.C','处理错误3',''],['16.D','处理错误4',''],['16.E','处理错误5',''],['16.F','处理错误6','']]},
+{c:'AL.17',n:'电路板异常',k:'报警',cause:'放大器内部电路板异常。',fix:'断电重启；重复出现更换放大器。',subs:[
+['17.1','电路板异常1',''],['17.3','电路板异常2',''],['17.4','电路板异常3',''],['17.5','电路板异常4',''],['17.6','电路板异常5','']]},
+{c:'AL.19',n:'存储器异常3（Flash-ROM）',k:'报警',cause:'Flash-ROM 读写异常。',fix:'断电重启；重复出现更换放大器。',subs:[
+['19.1','Flash-ROM 异常1',''],['19.2','Flash-ROM 异常2','']]},
+{c:'AL.1A',n:'电机组合异常',k:'报警',cause:'放大器与伺服电机组合不匹配（容量或编码器类型不符）。',fix:'核对放大器与电机型号，按手册正确组合。',subs:[
+['1A.1','电机组合异常1','']]},
+{c:'AL.1E',n:'编码器初期通信异常2',k:'报警',cause:'编码器本体故障（编码器初期通信异常2）。',fix:'更换伺服电机（编码器）；同时检查电缆。',subs:[
+['1E.1','编码器故障','']]},
+{c:'AL.1F',n:'编码器初期通信异常3',k:'报警',cause:'连接的编码器与放大器不兼容。',fix:'更换为手册允许的电机/编码器组合。',subs:[
+['1F.1','编码器不兼容','']]},
+{c:'AL.20',n:'编码器正常通信异常1',k:'报警',cause:'运行中接收/发送数据错误：电缆接触不良、断线、屏蔽不良或噪声。',fix:'检查编码器电缆与插头；屏蔽层可靠接地并远离动力线；更换电缆或电机。',subs:[
+['20.1','接收数据错误1','运行中接收错误：多为插头接触不良、断线或噪声，检查屏蔽接地。'],
+['20.2','接收数据错误2','运行中接收错误：检查插头、电缆与屏蔽接地。'],
+['20.3','接收数据错误3','运行中接收错误：检查插头、电缆与屏蔽接地。'],
+['20.5','发送数据错误1','运行中发送错误：检查电缆与编码器供电。'],
+['20.6','发送数据错误2','运行中发送错误：检查电缆与编码器供电。'],
+['20.7','发送数据错误3','运行中发送错误：检查电缆与编码器供电。'],
+['20.9','接收数据错误4','运行中接收错误：检查插头、电缆与屏蔽接地。'],
+['20.A','接收数据错误5','运行中接收错误：检查插头、电缆与屏蔽接地。']]},
+{c:'AL.21',n:'编码器正常通信异常2',k:'报警',cause:'编码器数据/波形/硬件异常。',fix:'检查电缆与接地；改善噪声环境；仍报警更换电机。',subs:[
+['21.1','编码器数据错误1','编码器数据/波形/硬件异常：先换电缆，仍报更换电机。'],
+['21.2','编码器数据更新错误',''],['21.3','编码器数据波形错误',''],['21.5','编码器硬件错误1',''],['21.6','编码器硬件错误2',''],['21.9','编码器数据错误2','']]},
+{c:'AL.24',n:'主电路异常',k:'报警',cause:'主电路接地：输出侧对地短路或电机绝缘不良。',fix:'断开电机电缆后上电：仍报警为放大器故障；否则检查电缆绝缘与电机绕组。',subs:[
+['24.1','硬件检测到接地','硬件检测到接地：多为输出侧绝缘不良。'],
+['24.2','软件检测到接地','软件检测到接地：运行中三相电流不平衡。']]},
+{c:'AL.25',n:'绝对位置消失',k:'报警',cause:'编码器电池耗尽/断线，多圈位置数据丢失。',fix:'更换电池后重新执行原点设定。',subs:[
+['25.1','伺服电机编码器绝对位置消失','换电池后必须重新原点设定。']]},
+{c:'AL.30',n:'再生异常',k:'报警',cause:'再生过热、再生信号异常或再生反馈信号异常。',fix:'检查再生电阻接线与阻值、电源电压与减速时间；仍报警更换放大器。',subs:[
+['30.1','再生过热','再生电阻过热或减速过于频繁。'],
+['30.2','再生信号异常','多为放大器内部。'],
+['30.3','再生反馈信号异常','多为放大器内部。']]},
+{c:'AL.31',n:'超速',k:'报警',cause:'速度指令过大、增益异常、编码器异常或负载惯量过大。',fix:'检查速度指令与增益；确认编码器正常；降低负载惯量比。',subs:[
+['31.1','电机速度异常','']]},
+{c:'AL.32',n:'过电流',k:'报警',cause:'输出短路/接地、负载突变、增益过高振荡或电缆绝缘不良。',fix:'检查电机电缆绝缘与接线；调整增益与加减速；断开电机判断故障侧。',subs:[
+['32.1','硬件检测过电流（运行中）','运行中硬件检测过流：优先查输出短路/接地。'],
+['32.2','软件检测过电流（运行中）','运行中软件检测过流：负载突变或振荡。'],
+['32.3','硬件检测过电流（停止中）','停止中硬件检测过流：输出侧短路。'],
+['32.4','软件检测过电流（停止中）','停止中软件检测过流。']]},
+{c:'AL.33',n:'过电压',k:'报警',cause:'再生能量过大、电源电压偏高或减速时间过短。',fix:'检查电源电压；延长减速时间；加装再生电阻/再生单元。',subs:[
+['33.1','主电路电压异常','']]},
+{c:'AL.34',n:'SSCNET 接收异常1',k:'报警',cause:'SSCNET 通信数据/连接器/硬件错误信号异常（仅 MR-JE-B）。',fix:'检查 SSCNET 光缆与连接器、站号设定及主站通信状态。',subs:[
+['34.1','SSCNET 接收数据异常','仅 MR-JE-B（SSCNET III/H）。'],
+['34.2','SSCNET 连接器连接异常','仅 MR-JE-B。'],
+['34.3','SSCNET 通信数据异常','仅 MR-JE-B。'],
+['34.4','硬件错误信号检测','仅 MR-JE-B。']]},
+{c:'AL.35',n:'指令频率异常',k:'报警',cause:'输入指令脉冲频率过高或指令滤波参数设定不当。',fix:'降低指令频率；按手册重设 Pr.PA13 指令滤波。',subs:[
+['35.1','指令频率异常','']]},
+{c:'AL.36',n:'SSCNET 接收异常2',k:'报警',cause:'SSCNET 连续通信数据异常（仅 MR-JE-B）。',fix:'检查光缆、连接器与主站；排除干扰后重新上电。',subs:[
+['36.1','连续通信数据异常','仅 MR-JE-B。']]},
+{c:'AL.37',n:'参数异常',k:'报警',cause:'参数范围、参数组合或点位表设定错误。',fix:'恢复出厂参数后逐项重设；检查点位表数据。',subs:[
+['37.1','参数设定范围异常',''],['37.2','参数组合异常',''],['37.3','点位表设定异常','']]},
+{c:'AL.39',n:'程序异常',k:'报警',cause:'程序、指令参数、寄存器号或非对应指令错误。',fix:'检查程序与指令格式；按手册修正后重新写入。',subs:[
+['39.1','程序异常',''],['39.2','指令参数异常',''],['39.3','寄存器号异常',''],['39.4','非对应指令异常','']]},
+{c:'AL.3E',n:'运行模式异常',k:'报警',cause:'运行模式异常或运行模式切换异常。',fix:'断电重启；核对运行模式与切换条件。',subs:[
+['3E.1','运行模式异常',''],['3E.6','运行模式切换异常','']]},
+{c:'AL.45',n:'主电路器件过热',k:'报警',cause:'风扇故障、环境温度过高或负载过大。',fix:'检查风扇与环境温度；冷却约 30 分钟后复位；降低负载。',subs:[
+['45.1','主电路器件过热异常1','']]},
+{c:'AL.46',n:'电机过热',k:'报警',cause:'过载、散热不良或温度传感器异常。',fix:'检查负载率与散热；冷却约 30 分钟后复位；核对电机容量。',subs:[
+['46.1','电机温度异常1','电机温度异常1：过载或散热不良。'],
+['46.5','电机温度异常3','多为温度传感器/断线。'],
+['46.6','电机温度异常4','多为温度传感器/断线。']]},
+{c:'AL.47',n:'冷却风扇异常',k:'报警',cause:'风扇转速下降。',fix:'清理风道或更换风扇。',subs:[
+['47.2','冷却风扇减速异常','']]},
+{c:'AL.50',n:'过载1',k:'报警',cause:'热过载（有效负载率超过 100%）：运行中或停止中均可能发生。',fix:'检查负载、加减速时间、机械卡滞与抱闸；必要时增大电机容量。',subs:[
+['50.1','运行中热过载1','运行中过载：数字越大越严重。'],
+['50.2','运行中热过载2','运行中过载：数字越大越严重。'],
+['50.3','运行中热过载4','运行中过载：数字越大越严重。'],
+['50.4','停止中热过载1','停止中过载：检查抱闸与保持转矩。'],
+['50.5','停止中热过载2','停止中过载：检查抱闸与保持转矩。'],
+['50.6','停止中热过载4','停止中过载：检查抱闸与保持转矩。']]},
+{c:'AL.51',n:'过载2',k:'报警',cause:'长时间过载或堵转（热过载3）。',fix:'检查机械卡死与抱闸是否释放；降低负载或增大容量。',subs:[
+['51.1','运行中热过载3','过载3：更严重，动态制动停止。'],
+['51.2','停止中热过载3','过载3：更严重，动态制动停止。']]},
+{c:'AL.52',n:'误差过大',k:'报警',cause:'位置偏差超过设定：下垂脉冲过大或 0 转矩限制时误差过大。',fix:'检查机械卡死、增益与指令；确认抱闸已释放；调整 Pr.PB 参数。',subs:[
+['52.1','下垂脉冲过1','下垂脉冲过1：增益偏低或负载偏大。'],
+['52.3','下垂脉冲过2',''],['52.4','0 转矩限制时误差过大','0 转矩限制时误差过大：抱闸未释放或机械卡死。'],
+['52.5','下垂脉冲过3','下垂脉冲过3：最严重。']]},
+{c:'AL.54',n:'振荡检测',k:'报警',cause:'控制环路发生振荡。',fix:'降低增益或加装滤波；检查机械共振与刚性。',subs:[
+['54.1','振荡检测异常','']]},
+{c:'AL.56',n:'强制停止异常',k:'报警',cause:'强制停止过程中超速或推定距离超限。',fix:'检查 EM2/EM1 接线、减速时间与机械负载。',subs:[
+['56.2','强制停止中超速','强制停止中速度超过设定。'],
+['56.3','强制停止中推定距离超限','强制停止中推定移动距离超限。']]},
+{c:'AL.61',n:'运行异常',k:'报警',cause:'点位表设定范围错误。',fix:'检查点位表数据与运行条件。',subs:[
+['61.1','点位表设定范围异常','']]},
+{c:'AL.8A',n:'通信超时',k:'报警',cause:'USB/串行通信或 Modbus-RTU 通信超时。',fix:'检查通信电缆、站号与协议设定；重新连接后上电。',subs:[
+['8A.1','USB/串行通信超时','USB/串行通信超时。'],
+['8A.2','Modbus-RTU 通信超时','Modbus-RTU 通信超时。']]},
+{c:'AL.8E',n:'通信异常',k:'报警',cause:'USB/串行/Modbus-RTU 通信数据错误。',fix:'检查电缆与接地；核对校验和/帧/CRC 与波特率设定。',subs:[
+['8E.1','USB/串行接收异常',''],['8E.2','校验和异常','校验和错误。'],['8E.3','字符异常',''],['8E.4','指令异常',''],['8E.5','数据号异常',''],['8E.6','Modbus-RTU 接收异常',''],['8E.7','Modbus-RTU 帧异常',''],['8E.8','Modbus-RTU CRC 异常','CRC 错误。']]},
+{c:'AL.88',n:'看门狗',k:'报警',cause:'CPU 程序运行异常（看门狗）。',fix:'断电重启；重复出现更换放大器。',subs:[
+['88._','看门狗（88/8888）','']]},
+{c:'AL.90',n:'原点复位未完成警告',k:'警告',cause:'原点复位未完成、异常结束，或 Z 相未通过。',fix:'检查原点开关、Z 相与复位速度；重新执行原点复位。',subs:[
+['90.1','原点复位未完成',''],['90.2','原点复位异常结束',''],['90.5','Z 相未通过','']]},
+{c:'AL.91',n:'放大器过热警告',k:'警告',cause:'放大器主电路器件接近过热。',fix:'检查风扇与环境温度；改善散热；降低负载。',subs:[
+['91.1','主电路器件过热警告','']]},
+{c:'AL.92',n:'电池电缆断线警告',k:'警告',cause:'编码器电池电缆断线或电池劣化。',fix:'检查电池电缆；更换电池（3.6V）后重新上电。',subs:[
+['92.1','编码器电池电缆断线','电池电缆断线：检查电池盒接线。'],
+['92.3','电池劣化','电池劣化：更换电池。']]},
+{c:'AL.96',n:'原点设定警告',k:'警告',cause:'原点设定时到位/指令输入/伺服 OFF 状态异常。',fix:'按提示消除后重新执行原点设定。',subs:[
+['96.1','原点定位时到位警告',''],['96.2','原点定位时指令输入警告',''],['96.3','原点定位时伺服 OFF 警告','']]},
+{c:'AL.97',n:'程序运行禁止/下一站位置警告',k:'警告',cause:'程序运行被禁止，或下一站位置设定异常。',fix:'检查程序运行条件、点位表与下一站设定。',subs:[
+['97.1','程序运行禁止警告','']]},
+{c:'AL.98',n:'软件限位警告',k:'警告',cause:'正/反转侧软件行程限位到达。',fix:'反向移动离开限位；核对行程限位参数。',subs:[
+['98.1','正转侧软件行程限位',''],['98.2','反转侧软件行程限位','']]},
+{c:'AL.99',n:'行程末端警告',k:'警告',cause:'正/反转侧行程末端（LSP/LSN）断开。',fix:'反向移动离开末端；检查限位开关与接线。',subs:[
+['99.1','正转行程末端 OFF','正转行程末端 LSP 断开。'],
+['99.2','反转行程末端 OFF','反转行程末端 LSN 断开。']]},
+{c:'AL.9B',n:'误差过大警告',k:'警告',cause:'下垂脉冲过 1/2/3 或 0 转矩限制时误差过大。',fix:'检查负载/增益/机械卡滞；解除 0 转矩限制。',subs:[
+['9B.1','下垂脉冲过1警告',''],['9B.3','下垂脉冲过2警告',''],['9B.4','0 转矩限制时误差过大警告','0 转矩限制时误差过大。']]},
+{c:'AL.9F',n:'电池警告',k:'警告',cause:'绝对编码器电池电量低。',fix:'尽快更换电池，避免绝对位置丢失。',subs:[
+['9F.1','电池电量低','']]},
+{c:'AL.E0',n:'再生过大警告',k:'警告',cause:'再生能量接近上限。',fix:'延长减速时间或加装再生电阻/再生单元。',subs:[
+['E0.1','再生过大警告','']]},
+{c:'AL.E1',n:'过载警告1',k:'警告',cause:'有效负载率约 85% 以上（热过载 1～4）。',fix:'检查负载与加减速；避免长时间满载。',subs:[
+['E1.1','运行中热过载警告1',''],['E1.2','运行中热过载警告2',''],['E1.3','运行中热过载警告3',''],['E1.4','运行中热过载警告4',''],
+['E1.5','停止中热过载警告1',''],['E1.6','停止中热过载警告2',''],['E1.7','停止中热过载警告3',''],['E1.8','停止中热过载警告4','']]},
+{c:'AL.E3',n:'绝对位置计数器警告',k:'警告',cause:'绝对位置计数器异常（电池/噪声/多圈数据）。',fix:'检查电池与接地；重新执行原点设定。',subs:[
+['E3.2','绝对位置计数器警告',''],['E3.5','编码器绝对位置计数器警告','']]},
+{c:'AL.E4',n:'参数警告',k:'警告',cause:'参数设定值超出范围。',fix:'按手册修正参数设定值。',subs:[
+['E4.1','参数设定范围异常警告','']]},
+{c:'AL.E6',n:'伺服强制停止警告',k:'警告',cause:'EM2/EM1 强制停止信号断开。',fix:'检查安全回路与 EM2/EM1 接线，解除强制停止。',subs:[
+['E6.1','强制停止警告','']]},
+{c:'AL.E7',n:'控制器强制停止警告',k:'警告',cause:'来自控制器的强制停止信号。',fix:'检查控制器与 EM2 信号。',subs:[
+['E7.1','控制器强制停止警告','']]},
+{c:'AL.E8',n:'冷却风扇减速警告',k:'警告',cause:'冷却风扇转速下降。',fix:'清理风道或更换风扇。',subs:[
+['E8.1','冷却风扇减速警告','']]},
+{c:'AL.E9',n:'主电路 OFF 警告',k:'警告',cause:'主电路未接通（控制电源已上）。',fix:'接通主电路；检查接触器与接线。',subs:[
+['E9.1','主电路 OFF 时 SON 信号 ON',''],['E9.2','低速运行时母线电压下降',''],['E9.3','主电路 OFF 时 RD 信号 ON','']]},
+{c:'AL.EC',n:'过载警告2',k:'警告',cause:'负载率较高且持续（过载警告2）。',fix:'降低负载或延长加减速；核对电机容量。',subs:[
+['EC.1','过载警告2','']]},
+{c:'AL.ED',n:'输出功率过大警告',k:'警告',cause:'输出功率超过允许值。',fix:'降低负载或延长加减速时间。',subs:[
+['ED.1','输出功率过大警告','']]},
+{c:'AL.F0',n:'强驱动警告',k:'警告',cause:'瞬时停电或振动触发强驱动（tough drive）。',fix:'检查电源与机械共振；必要时关闭强驱动功能。',subs:[
+['F0.1','瞬时停电强驱动警告',''],['F0.3','振动强驱动警告','']]},
+{c:'AL.F2',n:'驱动记录仪写入异常警告',k:'警告',cause:'驱动记录仪区域写入超时或数据写入错误。',fix:'格式化记录区域；检查记录仪设定。',subs:[
+['F2.1','区域写入超时警告',''],['F2.2','数据写入异常警告','']]},
+{c:'AL.F3',n:'振荡检测警告',k:'警告',cause:'控制环路出现振荡趋势。',fix:'调整增益/加滤波；检查机械共振。',subs:[
+['F3.1','振荡检测警告','']]},
+{c:'AL.F5',n:'凸轮数据写入异常警告',k:'警告',cause:'简易凸轮数据写入超时/写入错误/校验和异常。',fix:'重新写入凸轮数据并核对校验和。',subs:[
+['F5.1','凸轮数据区域写入超时',''],['F5.2','凸轮数据区域写入异常',''],['F5.3','凸轮数据校验和异常','']]},
+{c:'AL.F6',n:'凸轮控制警告',k:'警告',cause:'简易凸轮控制异常：未注册、数据范围错误或未激活。',fix:'检查凸轮注册与数据设定，重新启动凸轮控制。',subs:[
+['F6.1','凸轮轴1周期当前值恢复失败',''],['F6.2','凸轮轴进给当前值恢复失败',''],['F6.3','凸轮未注册异常',''],['F6.4','凸轮控制数据设定范围异常',''],['F6.5','凸轮 No. 外部异常',''],['F6.6','凸轮控制未激活','']]}
+];
+
+function alarmNorm(q){
+  let s=String(q||'').toUpperCase().replace(/[^A-Z0-9.]/g,'');
+  if(s.indexOf('AL')===0)s=s.slice(2);
+  return s.replace(/^\./,'');
+}
+function alarmSubHit(main,s,raw){
+  if(!s||s.indexOf('.')<0)return [];
+  return (main.subs||[]).filter(x=>x[0]===s||(s.length>2&&x[0].indexOf(s)===0)||(raw&&(x[1]+' '+(x[2]||'')).indexOf(raw)>=0));
+}
+function alarmMatch(a,q){
+  const raw=String(q||'').trim();
+  if(!raw)return true;
+  const s=alarmNorm(raw), code=a.c.slice(3);
+  if(s){
+    if(code===s||code.indexOf(s)===0)return true;
+    if(alarmSubHit(a,s,raw).length)return true;
+  }
+  if((a.n+' '+a.cause+' '+a.fix).indexOf(raw)>=0)return true;
+  return (a.subs||[]).some(x=>(x[1]+' '+(x[2]||'')).indexOf(raw)>=0);
+}
+function alarmEntries(q){
+  const raw=String(q||'').trim(), s=alarmNorm(raw), out=[];
+  const exactSub = s.indexOf('.')>0 ? SERVO_ALARMS.filter(a=>alarmSubHit(a,s,raw).length) : [];
+  if(exactSub.length && !SERVO_ALARMS.some(a=>a.c.slice(3)===s)){
+    exactSub.forEach(a=>alarmSubHit(a,s,raw).forEach(x=>out.push({code:'AL.'+x[0],name:a.n+' · '+x[1],k:a.k,cause:a.cause,fix:a.fix,note:x[2]||'',subs:[]})));
+    return out;
+  }
+  let pool;
+  if(s){
+    const codeHits=SERVO_ALARMS.filter(a=>a.c.slice(3).indexOf(s)===0);
+    pool=codeHits.length?codeHits:SERVO_ALARMS.filter(a=>alarmMatch(a,q));
+  }else{
+    pool=SERVO_ALARMS.filter(a=>alarmMatch(a,q));
+  }
+  pool.forEach(a=>{
+    const subs=(s&&s.indexOf('.')>0)?alarmSubHit(a,s,raw):(a.subs||[]);
+    out.push({code:a.c,name:a.n,k:a.k,cause:a.cause,fix:a.fix,note:'',subs:subs});
+  });
+  return out;
+}
+function alarmRender(){
+  const qEl=document.getElementById('almQuery'), listEl=document.getElementById('almList'), cntEl=document.getElementById('almCount');
+  if(!qEl||!listEl)return;
+  const q=qEl.value, list=alarmEntries(q);
+  const total=SERVO_ALARMS.length, subs=SERVO_ALARMS.reduce((n,a)=>n+(a.subs||[]).length,0);
+  const nA=SERVO_ALARMS.filter(a=>a.k==='报警').length;
+  if(cntEl)cntEl.textContent=q?('匹配 '+list.length+' 项'):('共 '+total+' 项（报警 '+nA+' / 警告 '+(total-nA)+'）· 含 '+subs+' 个子码');
+  if(!list.length){listEl.innerHTML='<div class="card" style="text-align:center;color:var(--text3);font-size:12px">没有匹配的报警代码</div>';return;}
+  listEl.innerHTML='<div class="card" style="padding:0">'+list.map(a=>{
+    let body='';
+    if(a.note)body+='<div class="alm-note">'+a.note+'</div>';
+    if(a.cause)body+='<div><b>原因：</b>'+a.cause+'</div>';
+    if(a.fix)body+='<div style="margin-top:6px"><b>处理：</b>'+a.fix+'</div>';
+    if(a.subs&&a.subs.length)body+='<div class="alm-subs">'+a.subs.map(x=>'<div class="alm-sub"><span class="alm-sub-code">'+x[0]+'</span><span>'+x[1]+'</span></div>'+(x[2]?'<div class="alm-sub-note">'+x[2]+'</div>':'')).join('')+'</div>';
+    return '<details class="alm-item"><summary><span class="alm-code">'+a.code+'</span><span class="alm-name">'+a.name+'</span><span class="alm-tag'+(a.k==='警告'?' warn':'')+'">'+a.k+'</span></summary><div class="alm-body">'+body+'</div></details>';
+  }).join('')+'</div>';
+}
+alarmRender();
 </script>
 </body>
 </html>
