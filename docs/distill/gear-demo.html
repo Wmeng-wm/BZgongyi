@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>挂轮计算器</title>
+<style>
+  :root {
+    --fg: #1d1d1f; --muted: #86868b; --accent: #0a84ff;
+    --card: rgba(255,255,255,.72); --border: rgba(0,0,0,.08);
+    --best-bg: rgba(10,132,255,.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px; color: var(--fg);
+    font: 15px/1.6 -apple-system, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #f5f6fa 0%, #eef1f7 100%);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 16px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select {
+    width: 100%; padding: 8px 10px; font: inherit; color: var(--fg);
+    border: 1px solid var(--border); border-radius: 10px;
+    background: rgba(255,255,255,.85); outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[readonly] { background: rgba(0,0,0,.04); color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+  button {
+    padding: 9px 22px; font: inherit; font-weight: 600; color: #fff;
+    background: var(--accent); border: 0; border-radius: 999px; cursor: pointer;
+  }
+  button:active { opacity: .8; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: center; font-size: 14px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  tr.best { background: var(--best-bg); font-weight: 600; }
+  tr.best td:first-child { border-radius: 8px 0 0 8px; }
+  tr.best td:last-child { border-radius: 0 8px 8px 0; }
+  .tag {
+    display: inline-block; font-size: 11px; color: var(--accent);
+    border: 1px solid currentColor; border-radius: 999px; padding: 0 8px; margin-left: 6px;
+  }
+  .status { color: var(--muted); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
+  .err { color: #ff3b30; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>挂轮计算器</h1>
+  <p class="sub">节距 = 周长 × 锭数 × 拨盘 × 码头输出 × A × C ÷ (4 × 上传动 × 蜗杆 × 牵引轮 × B × D)；目数 = 12.7 × 锭数 ÷ 节距</p>
+
+  <div class="card">
+    <h2>设备参数</h2>
+    <div class="grid">
+      <div><label>周长 (mm)</label><input id="pCirc" type="number" step="any" placeholder="如 129.74"></div>
+      <div><label>锭数</label><input id="pSpindles" type="number" step="1" placeholder="如 8"></div>
+      <div><label>拨盘齿轮</label><input id="pHorn" type="number" step="1" placeholder="36"></div>
+      <div><label>上传动齿轮</label><input id="pDrive" type="number" step="1" placeholder="32"></div>
+      <div><label>蜗杆齿轮</label><input id="pWorm" type="number" step="1" placeholder="34"></div>
+      <div><label>码头输出齿轮</label><input id="pDock" type="number" step="1" placeholder="1"></div>
+      <div><label>牵引轮齿轮</label><input id="pTraction" type="number" step="1" placeholder="1"></div>
+    </div>
+    <div style="margin-top:10px">
+      <label>齿轮清单（设备实际拥有的齿数，逗号分隔，用于枚举组合）</label>
+      <input id="gearSet" type="text" value="20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46">
+    </div>
+    <p class="status" id="comboStatus"></p>
+  </div>
+
+  <div class="card">
+    <h2>目标搜索</h2>
+    <div class="row">
+      <div>
+        <label>目标类型</label>
+        <select id="mode"><option value="pitch">节距 (mm)</option><option value="mesh">目数 (ppi)</option></select>
+      </div>
+      <div><label>目标值</label><input id="target" type="number" step="any" placeholder="50"></div>
+      <div style="flex:0"><button id="search">搜索</button></div>
+    </div>
+    <p class="status" id="searchStatus"></p>
+    <div id="resultWrap" hidden style="overflow-x:auto">
+      <table>
+        <thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>节距 mm</th><th>目数 ppi</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>当前挂轮组合核算</h2>
+    <div class="grid">
+      <div><label>A</label><input id="cA" type="number" step="1"></div>
+      <div><label>B</label><input id="cB" type="number" step="1"></div>
+      <div><label>C</label><input id="cC" type="number" step="1"></div>
+      <div><label>D</label><input id="cD" type="number" step="1"></div>
+      <div><label>节距 mm</label><input id="cPitch" readonly></div>
+      <div><label>目数 ppi</label><input id="cMesh" readonly></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==== 挂轮计算逻辑（与 gear-calc.js 同源，内联以便单文件双击打开） ====
+ * 节距 pitch = 周长 × 锭数 × 拨盘 × 码头输出 × A × C
+ *            ÷ (4 × 上传动 × 蜗杆 × 牵引轮 × B × D)
+ * 目数 mesh = 12.7 × 锭数 / pitch
+ */
+function calcPitch(params, combo) {
+  const [circ, spindles, horn, drive, worm, dock, traction] = params;
+  const [A, B, C, D] = combo;
+  return (circ * spindles * horn * dock * A * C) /
+         (4 * drive * worm * traction * B * D);
+}
+function calcMesh(spindles, pitch) { return (12.7 * spindles) / pitch; }
+
+function gcd(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+
+/** 由齿轮清单枚举全部组合，按传动比 A×C/(B×D) 约分去重 */
+function buildCombinations(gearSet) {
+  const seen = new Set();
+  const combos = [];
+  for (const A of gearSet) for (const B of gearSet) for (const C of gearSet) for (const D of gearSet) {
+    const num = A * C, den = B * D;
+    if (num <= 0 || den <= 0) continue;
+    const g = gcd(num, den);
+    const key = num / g + "/" + den / g;
+    if (!seen.has(key)) { seen.add(key); combos.push([A, B, C, D]); }
+  }
+  return combos;
+}
+
+/** 搜索最接近目标值的组合：按 pitch/mesh 排序，取最优为中心共 count 组 */
+function findMatches(params, combos, mode, target, count = 7) {
+  const rows = [];
+  for (const combo of combos) {
+    const pitch = calcPitch(params, combo);
+    const mesh = calcMesh(params[1], pitch);
+    if (!Number.isFinite(pitch) || pitch <= 0 || !Number.isFinite(mesh) || mesh <= 0) continue;
+    const value = mode === "pitch" ? pitch : mesh;
+    rows.push({ combo, pitch, mesh, deviation: value - target });
+  }
+  if (rows.length === 0) return [];
+  const minDev = rows.reduce((m, r) => Math.min(m, Math.abs(r.deviation)), Infinity);
+  for (const r of rows) {
+    const tol = Number.EPSILON * Math.max(1, Math.abs(target), Math.abs(r.deviation)) * 8;
+    r.best = Math.abs(Math.abs(r.deviation) - minDev) <= tol;
+  }
+  const sortKey = mode === "pitch" ? "pitch" : "mesh";
+  rows.sort((x, y) =>
+    x[sortKey] - y[sortKey] || x.combo[0] - y.combo[0] ||
+    x.combo[1] - y.combo[1] || x.combo[2] - y.combo[2] || x.combo[3] - y.combo[3]);
+  const bestIndex = rows.findIndex((r) => r.best);
+  const start = Math.max(0, Math.min(bestIndex - 3, rows.length - count));
+  return rows.slice(start, start + count);
+}
+
+const $ = (id) => document.getElementById(id);
+const paramIds = ["pCirc", "pSpindles", "pHorn", "pDrive", "pWorm", "pDock", "pTraction"];
+let combos = [];
+
+function readParams() {
+  return paramIds.map((id) => $(id).valueAsNumber);
+}
+
+function rebuildCombos() {
+  const gearSet = $("gearSet").value
+    .split(/[,，\s]+/).map(Number)
+    .filter((n) => Number.isSafeInteger(n) && n > 0);
+  if (gearSet.length < 2) {
+    combos = [];
+    $("comboStatus").textContent = "齿轮清单至少需要 2 种齿数";
+    return;
+  }
+  const t0 = performance.now();
+  combos = buildCombinations(gearSet);
+  $("comboStatus").textContent =
+    `已枚举 ${gearSet.length}⁴ = ${(gearSet.length ** 4).toLocaleString()} 组，去重后 ${combos.length.toLocaleString()} 组（${Math.round(performance.now() - t0)}ms）`;
+}
+
+function calcCurrent() {
+  const cur = ["cA", "cB", "cC", "cD"].map((id) => $(id).valueAsNumber);
+  const params = readParams();
+  const okCombo = cur.every((v) => Number.isSafeInteger(v) && v > 0);
+  const okParams = params.every((v, i) => Number.isFinite(v) && v > 0 && (i === 0 || Number.isSafeInteger(v)));
+  if (!okCombo || !okParams) { $("cPitch").value = ""; $("cMesh").value = ""; return; }
+  const pitch = calcPitch(params, cur);
+  if (!Number.isFinite(pitch) || pitch <= 0) { $("cPitch").value = ""; $("cMesh").value = ""; return; }
+  $("cPitch").value = pitch.toFixed(3);
+  $("cMesh").value = calcMesh(params[1], pitch).toFixed(3);
+}
+
+function search(e) {
+  e.preventDefault();
+  const status = $("searchStatus");
+  status.className = "status";
+  const params = readParams();
+  const target = $("target").valueAsNumber;
+  const mode = $("mode").value;
+  if (!params.every((v, i) => Number.isFinite(v) && v > 0 && (i === 0 || Number.isSafeInteger(v)))) {
+    status.textContent = "请填写完整且有效的设备参数（齿数须为正整数）。";
+    status.classList.add("err");
+    return;
+  }
+  if (!Number.isFinite(target) || target <= 0 || combos.length === 0) {
+    status.textContent = "请输入大于 0 的目标值，并确认齿轮清单已生成组合。";
+    status.classList.add("err");
+    return;
+  }
+  const rows = findMatches(params, combos, mode, target, 7);
+  if (rows.length === 0) {
+    status.textContent = "没有可用挂轮组合。";
+    $("resultWrap").hidden = true;
+    return;
+  }
+  status.textContent = "";
+  const tbody = $("resultBody");
+  tbody.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement("tr");
+    if (r.best) { tr.className = "best"; tr.title = "最接近目标值的组合"; }
+    for (const v of [...r.combo, r.pitch.toFixed(3), r.mesh.toFixed(3)]) {
+      const td = document.createElement("td");
+      if (r.best && v === r.mesh.toFixed(3)) {
+        td.textContent = v;
+        td.innerHTML += '<span class="tag">最优</span>';
+      } else td.textContent = v;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  $("resultWrap").hidden = false;
+}
+
+$("search").addEventListener("click", search);
+$("gearSet").addEventListener("change", () => { rebuildCombos(); });
+paramIds.concat(["cA", "cB", "cC", "cD"]).forEach((id) => {
+  $(id).addEventListener("input", calcCurrent);
+});
+rebuildCombos();
+</script>
+</body>
+</html>

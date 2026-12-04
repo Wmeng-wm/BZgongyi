@@ -654,11 +654,17 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
 <div class="page" id="page-gear">
   <div class="card">
     <div class="muted mb8">参数设置</div>
+    <label>机型</label>
+    <div class="segment" id="gearModelSeg" style="margin-top:0">
+      <button type="button" data-model="90-8" class="active" onclick="gearSetModel(this)">90-8</button>
+      <button type="button" data-model="80-12" onclick="gearSetModel(this)">80-12</button>
+      <button type="button" data-model="80-16" onclick="gearSetModel(this)">80-16</button>
+    </div>
+    <input type="hidden" id="g_dial" value="90">
+    <input type="hidden" id="g_spindles" value="8">
     <div class="grid2">
-      <div><label>拨盘尺寸</label><input id="g_dial" type="number" step="1" value="90" oninput="gearOnParam()"></div>
-      <div><label>锭数</label><input id="g_spindles" type="number" step="1" value="8" oninput="gearOnParam()"></div>
-      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" oninput="gearOnParam()"></div>
-      <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" oninput="gearOnParam()"></div>
+      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定，不可修改"></div>
+      <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
       公式：PPI = 138176 × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 12.7 × 锭数 / PPI
@@ -2589,6 +2595,19 @@ const GEAR_DATA_RAW = [
 ];
 
 // 齿轮参数获取
+const GEAR_MODELS = {
+  '90-8':  { dial: 90, spindles: 8 },
+  '80-12': { dial: 80, spindles: 12 },
+  '80-16': { dial: 80, spindles: 16 }
+};
+function gearSetModel(btn){
+  const model = btn.dataset.model, m = GEAR_MODELS[model];
+  if (!m) return;
+  document.querySelectorAll('#gearModelSeg button').forEach(b => b.classList.toggle('active', b === btn));
+  document.getElementById('g_dial').value = m.dial;
+  document.getElementById('g_spindles').value = m.spindles;
+  gearOnParam();
+}
 function gearGetParams(){
   return {
     dial: parseFloat(document.getElementById('g_dial').value)||90,

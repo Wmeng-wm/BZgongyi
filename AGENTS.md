@@ -55,6 +55,23 @@ npx wrangler deploy             # 2. 部署到 Cloudflare Workers
 
 ## 4. 最近改动记录
 
+### 2026-12-04：齿轮反查页机型化 + 蒸馏资料归档（已部署）
+
+- `#page-gear` 参数区改版：新增「机型」iOS 胶囊分段选择（`#gearModelSeg`，90-8 / 80-12 / 80-16），
+  内部 `GEAR_MODELS` 表映射拨盘/锭数（90-8→90/8、80-12→80/12、80-16→80/16）；
+  原手动输入的「拨盘尺寸」「锭数」改为 hidden input（`#g_dial`/`#g_spindles`，id 不变，`gearGetParams()` 无需改）
+- 「滚筒周长」129.74 与「D齿」46 改为 **readonly 固定值**，不可修改
+- 新增 `gearSetModel(btn)`：切换胶囊高亮、回填 dial/spindles、触发 `gearOnParam()`→`gearSearch()`
+- 实测：90-8 + 目标 PPI 5.34 → A=45·B=19·C=43·D=46，PPI 5.3450 / 节距 19.008mm（与参考站公式逐位一致）；
+  80-12/80-16 节距按锭数正确换算（25.345 / 33.793mm）
+- 已部署（Version ID `6e4eaafc-e1aa-4e55-bdcd-4c7a7bae43e2`），生产域名浏览器实测齿轮页新 UI 与计算均正常
+- 新增 `docs/distill/`：公开工艺计算参考站的公式蒸馏资料（**公式与通用数学为自有实现，未复制对方代码/界面/私有序列表**）：
+  - `工艺公式蒸馏参考.md`：编织/绕簧/换算/强度/校准/齿轮全部公式速查
+  - `gear-calc.js`：齿轮计算独立 ES module（组合按齿数清单枚举 + gcd 约分去重），后续启用可直接引入
+  - `gear-demo.html`：单文件演示页；`test_gear.mjs`：node 自测（9 项断言，`node docs/distill/test_gear.mjs`）
+  - `braiding-formulas-skill.md`：同内容备份（正式版在 Hermes 技能 `frontend-calc-distill/references/`）
+- 注意：编织互算/绕簧/换算/强度/校准 5 个模块**仅有公式文档、尚未实现**；启用时按蒸馏参考重写即可
+
 ### 2026-12-02：最后一栏改为「工具」，新增 MR-JE 伺服报警查询（全码表）
 
 - 底部导航「校准」→「工具」，`pageTitles.calib = '工具'`；`#page-calib` 的 segment 改为 3 项
@@ -152,6 +169,7 @@ npx wrangler deploy             # 2. 部署到 Cloudflare Workers
 - `index.html`：全部代码（唯一需要改的文件）
 - `build.py`：构建脚本（把 index.html 打包成 worker.js）
 - `tests/braid.test.mjs`：编织页本地回归测试（`node tests/braid.test.mjs`，零依赖）
+- `docs/distill/`：工艺公式蒸馏参考 + 齿轮独立实现/自测（启用其他计算模块时从这里拿公式）
 - `src/worker.js`：生成的 Worker 源码（勿手改）
 - `wrangler.toml`：Cloudflare 部署配置
 - `README.md`：功能与业务说明（含双锭机校准模型细节）
