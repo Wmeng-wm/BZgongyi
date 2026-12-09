@@ -676,6 +676,16 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       <div style="flex:1"><label>目标节距 mm</label><input id="pitchInGear" type="number" step="0.001" placeholder="输入节距" oninput="gearOnPitch()"></div>
     </div>
   </div>
+  <div class="card">
+    <div class="muted mb8">手动计算 — 输入齿轮齿数，查各机型 PPI / 节距</div>
+    <div class="grid2" style="grid-template-columns:repeat(4,1fr);gap:8px">
+      <div><label>A齿</label><input id="m_a" type="number" inputmode="numeric" oninput="gearManualCalc()"></div>
+      <div><label>B齿</label><input id="m_b" type="number" inputmode="numeric" oninput="gearManualCalc()"></div>
+      <div><label>C齿</label><input id="m_c" type="number" inputmode="numeric" oninput="gearManualCalc()"></div>
+      <div><label>D齿</label><input id="m_d" type="number" inputmode="numeric" value="46" oninput="gearManualCalc()"></div>
+    </div>
+    <div id="manualResult" class="mt8"><div class="muted">输入 A / B / C 齿数后自动计算</div></div>
+  </div>
   <div class="card hidden" id="bestCard">
     <div class="kpi best" id="bestKpi"></div>
   </div>
@@ -2645,6 +2655,19 @@ function gearSearch(){
   html+='<div class="result-row best" style="border:2px solid var(--blue);background:#EBF5FF"><div class="gear-box"><span class="gear ga">A'+best.a+'</span><span class="gear gb">B'+best.b+'</span><span class="gear gc">C'+best.c+'</span><span class="gear gd">D'+best.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px;font-weight:700">🎯 目标最优</div><div style="font-size:14px">PPI <b>'+best.ppi.toFixed(4)+'</b> · Pitch <b>'+best.pitch.toFixed(3)+' mm</b></div><div class="muted">偏差 '+best.devPct.toFixed(2)+'%</div></div></div>';
   below.forEach((r,i)=>{html+='<div class="result-row"><div class="gear-box"><span class="gear hl">A'+r.a+'</span><span class="gear">B'+r.b+'</span><span class="gear">C'+r.c+'</span><span class="gear">D'+r.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px">PPI <b>'+r.ppi.toFixed(4)+'</b> · Pitch <b>'+r.pitch.toFixed(3)+' mm</b></div><div class="muted">偏差 -'+r.devPct.toFixed(2)+'%</div></div></div>';});
   document.getElementById('results').innerHTML=html;
+}
+
+// 手动计算：输入 A/B/C/D 齿数 → 各机型 PPI / 节距
+function gearManualCalc(){
+  const a=parseFloat(document.getElementById('m_a').value),b=parseFloat(document.getElementById('m_b').value),c=parseFloat(document.getElementById('m_c').value),d=parseFloat(document.getElementById('m_d').value)||46,roller=parseFloat(document.getElementById('g_roller').value)||129.74;
+  const el=document.getElementById('manualResult');
+  if(!(a>0&&b>0&&c>0&&d>0)){el.innerHTML='<div class="muted">输入 A / B / C 齿数后自动计算</div>';return}
+  let html='';
+  ['90-8','80-12','80-16'].forEach(k=>{
+    const m=GEAR_MODELS[k],ppi=138176*(b*d)/(a*c)/(m.dial*roller),pitch=ppi>0?12.7*m.spindles/ppi:0;
+    html+='<div class="result-row"><div style="font-weight:700;width:58px">'+k+'</div><div style="flex:1;font-size:14px">PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+pitch.toFixed(3)+' mm</b></div></div>';
+  });
+  el.innerHTML=html;
 }
 
 // ========== 产线校准 ==========
