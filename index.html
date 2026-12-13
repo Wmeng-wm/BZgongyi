@@ -670,7 +670,7 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
-      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；标准机 div=2、K=138176(=127×上传动32×蜗杆34)，90-3 三股绞合 div=1、K=138176(齿轮同90-8)
+      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；标准机 div=2、K=138176(=127×上传动32×蜗杆34)，90-3 三股绞合 div≈1.642(实测校准)、K=138176(齿轮同90-8)
     </div>
   </div>
   <div class="card">
@@ -2245,14 +2245,15 @@ const GEAR_DATA_RAW = [
 
 // 齿轮参数获取
 // k = 127×上传动×蜗杆（拨盘齿数按 0.4×直径 折算已并入）。
-// 90-3 为三股绞合机：拨盘齿轮、上传动齿轮、蜗杆齿轮均与 90-8 相同 → k = 138176（同标准机）。
-// 与标准双方向编织机的区别只在「节距系数」：三股绞合 div=1（Pitch = 25.4×锭数/PPI），
-// 标准机 div=2（Pitch = 12.7×锭数/PPI）。锭数 3 由 GEAR_MODELS 的 spindles 字段带入。
+// 90-3 为三股绞合机：拨盘齿轮、上传动齿轮、蜗杆齿轮、滚筒周长均与 90-8 相同 → k=138176、roller=129.74。
+// 三股绞合（连续螺旋绞合）与标准双方向编织（离散交叉）物理不同，节距系数非整数：
+// 实测 A19/B45/C20/D46 编出完整辫花节距 0.72mm → 反推 div = 25.4×3/(0.72×PPI) ≈ 1.642
+// （标准机 2x2 div=2、1x1 div=4；三股绞合 div≈1.642 为实测校准值）。
 const GEAR_MODELS = {
   '90-8':  { dial: 90, spindles: 8,  k: 138176, div: 2 },
   '80-12': { dial: 80, spindles: 12, k: 138176, div: 2 },
   '80-16': { dial: 80, spindles: 16, k: 138176, div: 2 },
-  '90-3':  { dial: 90, spindles: 3,  k: 138176, div: 1 }
+  '90-3':  { dial: 90, spindles: 3,  k: 138176, div: 1.642 }
 };
 function gearSetModel(btn){
   const model = btn.dataset.model, m = GEAR_MODELS[model];
