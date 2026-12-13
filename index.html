@@ -670,7 +670,7 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
-      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；标准机 div=2、K=138176(=127×上传动32×蜗杆34)，90-3 三股绞合 div=1、K=226857
+      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；标准机 div=2、K=138176(=127×上传动32×蜗杆34)，90-3 三股绞合 div=1、K=138176(齿轮同90-8)
     </div>
   </div>
   <div class="card">
@@ -2245,15 +2245,14 @@ const GEAR_DATA_RAW = [
 
 // 齿轮参数获取
 // k = 127×上传动×蜗杆（拨盘齿数按 0.4×直径 折算已并入）。
-// 90-3 为三股绞合定制机（恒辉无此预设，拨盘齿轮比未知），常数由 2026-12 校准实测反推：
-// A19/B45/C20/D46 编出完整辫花节距 0.72mm → K = 25.4×3×90×129.74×19×20/(0.72×45×46) ≈ 226857
-// （三股绞合节距系数 div=1，即 Pitch = 25.4×锭数/PPI；标准双方向编织机 div=2，Pitch = 12.7×锭数/PPI。
-//   反推整数齿数比非唯一解(37/27、48/35 等均吻合)，但总传动比由校准点唯一确定，不影响计算）
+// 90-3 为三股绞合机：拨盘齿轮、上传动齿轮、蜗杆齿轮均与 90-8 相同 → k = 138176（同标准机）。
+// 与标准双方向编织机的区别只在「节距系数」：三股绞合 div=1（Pitch = 25.4×锭数/PPI），
+// 标准机 div=2（Pitch = 12.7×锭数/PPI）。锭数 3 由 GEAR_MODELS 的 spindles 字段带入。
 const GEAR_MODELS = {
   '90-8':  { dial: 90, spindles: 8,  k: 138176, div: 2 },
   '80-12': { dial: 80, spindles: 12, k: 138176, div: 2 },
   '80-16': { dial: 80, spindles: 16, k: 138176, div: 2 },
-  '90-3':  { dial: 90, spindles: 3,  k: 226857, div: 1 }
+  '90-3':  { dial: 90, spindles: 3,  k: 138176, div: 1 }
 };
 function gearSetModel(btn){
   const model = btn.dataset.model, m = GEAR_MODELS[model];
