@@ -682,13 +682,15 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
     <input type="hidden" id="g_spindles" value="8">
     <input type="hidden" id="g_k" value="138176">
     <input type="hidden" id="g_div" value="2">
+    <input type="hidden" id="g_type" value="double">
     <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
-      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定，不可修改；工业机为校准等效周长"></div>
+      <div id="g_diaCell" class="hidden"><label>滚筒直径 (mm)</label><input id="g_diaIn" type="number" step="0.1" value="90" oninput="gearOnDia()"></div>
+      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定；工业机=π×直径自动计算，参与计算用实测校准等效值"></div>
       <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
-      <div id="g_spindleCell" class="hidden"><label>锭数（自填）</label><input id="g_spindleIn" type="number" step="1" min="1" value="8" oninput="gearOnSpindles()"></div>
+      <div id="g_spindleCell" class="hidden"><label>锭数（自填）</label><input id="g_spindleIn" type="number" step="1" min="1" placeholder="选填" oninput="gearOnSpindles()"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
-      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）。工业机（官网 series 全系 80/90/100/110/120/130/140/160/168）：拨盘=0.4×系列号、蜗杆34，上传动 80~140 为 32、160/168 为 40（K=172720），锭数手动填写（只影响节距换算）；等效周长 154.78 由 110 系列实测（A28/B45/C24/D46→25.0 目）校准、全系通用，真实滚筒 φ90mm 周长 282.74
+      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）。工业机（官网 series 全系 80/90/100/110/120/130/140/160/168）：拨盘=0.4×系列号、蜗杆34，上传动 80~140 为 32、160/168 为 40（K=172720）；滚筒直径可输入、周长=π×直径自动计算，参与计算的校准等效周长 = 154.78×直径÷90（由 110 系列 90mm 实测 A28/B45/C24/D46→25.0 目标定）；锭数选填，留空只算目数（节距显示 —）
     </div>
   </div>
   <div class="card">
@@ -2307,50 +2309,71 @@ function gearSetModel(btn){
   const model = btn.dataset.model, m = GEAR_MODELS[model];
   if (!m) return;
   document.querySelectorAll('#gearModelSeg button').forEach(b => b.classList.toggle('active', b === btn));
+  document.getElementById('g_type').value = m.type;
   document.getElementById('g_dial').value = m.dial;
   document.getElementById('g_k').value = m.k || 138176;
   document.getElementById('g_div').value = m.div || 2;
-  document.getElementById('g_roller').value = m.roller || 129.74;
   document.getElementById('g_dGear').value = m.dGear || 46;
   const isInd = m.type === 'industrial';
+  document.getElementById('g_diaCell').classList.toggle('hidden', !isInd);
   document.getElementById('g_spindleCell').classList.toggle('hidden', !isInd);
   if (isInd) {
-    // 锭数用户自填：保留已填值，为空则默认 8
-    const sin = document.getElementById('g_spindleIn');
-    if (!(parseFloat(sin.value) > 0)) sin.value = 8;
-    document.getElementById('g_spindles').value = parseFloat(sin.value) || 8;
+    // 滚筒直径用户可改，周长 = π×直径 自动计算；锭数默认留空
+    const dia = parseFloat(document.getElementById('g_diaIn').value) || 90;
+    document.getElementById('g_roller').value = (Math.PI * dia).toFixed(2);
+    document.getElementById('g_spindles').value = parseFloat(document.getElementById('g_spindleIn').value) > 0 ? document.getElementById('g_spindleIn').value : '';
   } else {
+    document.getElementById('g_roller').value = m.roller || 129.74;
     document.getElementById('g_spindles').value = m.spindles;
   }
   gearOnParam();
 }
+function gearOnDia(){
+  const d = parseFloat(document.getElementById('g_diaIn').value) || 0;
+  if (d > 0) document.getElementById('g_roller').value = (Math.PI * d).toFixed(2);
+  gearOnParam();
+}
 function gearOnSpindles(){
   const v = parseFloat(document.getElementById('g_spindleIn').value) || 0;
-  if (v > 0) document.getElementById('g_spindles').value = v;
+  document.getElementById('g_spindles').value = v > 0 ? v : '';
   const ppi = parseFloat(document.getElementById('ppiIn').value);
-  if (ppi > 0) gearOnPPI(); else gearOnPitch();
+  const pitch = parseFloat(document.getElementById('pitchInGear').value);
+  if (ppi > 0) gearOnPPI();
+  else if (pitch > 0 && v > 0) gearOnPitch();
+  else gearSearch();
 }
 function gearGetParams(){
+  const type = document.getElementById('g_type').value;
+  const dia = parseFloat(document.getElementById('g_diaIn').value) || 90;
+  let roller = parseFloat(document.getElementById('g_roller').value) || 129.74;
+  if (type === 'industrial') {
+    // 实测校准基准：90mm 直径 ↔ 等效周长 154.78，随直径线性折算
+    roller = 154.78 * dia / 90;
+  }
   return {
     dial: parseFloat(document.getElementById('g_dial').value)||90,
-    spindles: parseFloat(document.getElementById('g_spindles').value)||8,
-    roller: parseFloat(document.getElementById('g_roller').value)||129.74,
+    spindles: parseFloat(document.getElementById('g_spindles').value)||0,
+    roller: roller,
     dGear: parseFloat(document.getElementById('g_dGear').value)||46,
     k: parseFloat(document.getElementById('g_k').value)||138176,
-    div: parseFloat(document.getElementById('g_div').value)||2
+    div: parseFloat(document.getElementById('g_div').value)||2,
+    type: type
   };
 }
 function gearOnParam(){gearSearch()}
 function gearOnPPI(){
   const p=gearGetParams(),ppi=parseFloat(document.getElementById('ppiIn').value);
-  if(ppi>0)document.getElementById('pitchInGear').value=(25.4*p.spindles/p.div/ppi).toFixed(3);
+  if(ppi>0)document.getElementById('pitchInGear').value=p.spindles>0?(25.4*p.spindles/p.div/ppi).toFixed(3):'';
   else document.getElementById('pitchInGear').value='';
   gearSearch();
 }
 function gearOnPitch(){
   const p=gearGetParams(),pitch=parseFloat(document.getElementById('pitchInGear').value);
-  if(pitch>0)document.getElementById('ppiIn').value=(25.4*p.spindles/p.div/pitch).toFixed(4);
-  else document.getElementById('ppiIn').value='';
+  if(pitch>0&&p.spindles>0)document.getElementById('ppiIn').value=(25.4*p.spindles/p.div/pitch).toFixed(4);
+  else{
+    document.getElementById('ppiIn').value='';
+    if(pitch>0&&!p.spindles){document.getElementById('results').innerHTML='<div class="center muted">工业机未填锭数，无法按节距反查；请填写锭数或直接输入目数</div>';document.getElementById('bestCard').classList.add('hidden');return}
+  }
   gearSearch();
 }
 function gearSearch(){
@@ -2363,11 +2386,11 @@ function gearSearch(){
   scored.sort((a,b)=>a.dev-b.dev);const unique=[],seen=new Set();scored.forEach(x=>{const k=x.ppi.toFixed(4);if(!seen.has(k)){seen.add(k);unique.push(x)}});const above=unique.filter(x=>x.ppi>tPpi).sort((a,b)=>a.dev-b.dev).slice(0,4);const below=unique.filter(x=>x.ppi<tPpi).sort((a,b)=>a.dev-b.dev).slice(0,4);
   document.getElementById('bestCard').classList.remove('hidden');
   const best=unique[0];
-  document.getElementById('bestKpi').innerHTML='<div class="l">🥇 最佳推荐</div><div class="v" style="font-size:20px"><span style="color:#007AFF;font-weight:700">A='+best.a+'</span> · <span style="color:#FF9500;font-weight:700">B='+best.b+'</span> · <span style="color:#34C759;font-weight:700">C='+best.c+'</span> · <span style="color:#FF3B30;font-weight:700">D='+best.d+'</span></div><div style="color:var(--blue);font-size:13px;margin-top:4px">PPI '+best.ppi.toFixed(4)+' | 节距 '+best.pitch.toFixed(3)+' mm | 偏差 '+best.devPct.toFixed(2)+'%</div>';
+  document.getElementById('bestKpi').innerHTML='<div class="l">🥇 最佳推荐</div><div class="v" style="font-size:20px"><span style="color:#007AFF;font-weight:700">A='+best.a+'</span> · <span style="color:#FF9500;font-weight:700">B='+best.b+'</span> · <span style="color:#34C759;font-weight:700">C='+best.c+'</span> · <span style="color:#FF3B30;font-weight:700">D='+best.d+'</span></div><div style="color:var(--blue);font-size:13px;margin-top:4px">PPI '+best.ppi.toFixed(4)+' | 节距 '+(best.pitch>0?best.pitch.toFixed(3)+' mm':'—（未填锭数）')+' | 偏差 '+best.devPct.toFixed(2)+'%</div>';
   let html='';
-  above.forEach((r,i)=>{html+='<div class="result-row"><div class="gear-box"><span class="gear hl">A'+r.a+'</span><span class="gear">B'+r.b+'</span><span class="gear">C'+r.c+'</span><span class="gear">D'+r.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px">PPI <b>'+r.ppi.toFixed(4)+'</b> · Pitch <b>'+r.pitch.toFixed(3)+' mm</b></div><div class="muted">偏差 +'+r.devPct.toFixed(2)+'%</div></div></div>';});
-  html+='<div class="result-row best" style="border:2px solid var(--blue);background:#EBF5FF"><div class="gear-box"><span class="gear ga">A'+best.a+'</span><span class="gear gb">B'+best.b+'</span><span class="gear gc">C'+best.c+'</span><span class="gear gd">D'+best.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px;font-weight:700">🎯 目标最优</div><div style="font-size:14px">PPI <b>'+best.ppi.toFixed(4)+'</b> · Pitch <b>'+best.pitch.toFixed(3)+' mm</b></div><div class="muted">偏差 '+best.devPct.toFixed(2)+'%</div></div></div>';
-  below.forEach((r,i)=>{html+='<div class="result-row"><div class="gear-box"><span class="gear hl">A'+r.a+'</span><span class="gear">B'+r.b+'</span><span class="gear">C'+r.c+'</span><span class="gear">D'+r.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px">PPI <b>'+r.ppi.toFixed(4)+'</b> · Pitch <b>'+r.pitch.toFixed(3)+' mm</b></div><div class="muted">偏差 -'+r.devPct.toFixed(2)+'%</div></div></div>';});
+  above.forEach((r,i)=>{html+='<div class="result-row"><div class="gear-box"><span class="gear hl">A'+r.a+'</span><span class="gear">B'+r.b+'</span><span class="gear">C'+r.c+'</span><span class="gear">D'+r.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px">PPI <b>'+r.ppi.toFixed(4)+'</b> · 节距 <b>'+(r.pitch>0?r.pitch.toFixed(3)+' mm':'—')+'</b></div><div class="muted">偏差 +'+r.devPct.toFixed(2)+'%</div></div></div>';});
+  html+='<div class="result-row best" style="border:2px solid var(--blue);background:#EBF5FF"><div class="gear-box"><span class="gear ga">A'+best.a+'</span><span class="gear gb">B'+best.b+'</span><span class="gear gc">C'+best.c+'</span><span class="gear gd">D'+best.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px;font-weight:700">🎯 目标最优</div><div style="font-size:14px">PPI <b>'+best.ppi.toFixed(4)+'</b> · 节距 <b>'+(best.pitch>0?best.pitch.toFixed(3)+' mm':'—')+'</b></div><div class="muted">偏差 '+best.devPct.toFixed(2)+'%</div></div></div>';
+  below.forEach((r,i)=>{html+='<div class="result-row"><div class="gear-box"><span class="gear hl">A'+r.a+'</span><span class="gear">B'+r.b+'</span><span class="gear">C'+r.c+'</span><span class="gear">D'+r.d+'</span></div><div style="flex:1;margin-left:10px"><div style="font-size:14px">PPI <b>'+r.ppi.toFixed(4)+'</b> · 节距 <b>'+(r.pitch>0?r.pitch.toFixed(3)+' mm':'—')+'</b></div><div class="muted">偏差 -'+r.devPct.toFixed(2)+'%</div></div></div>';});
   document.getElementById('results').innerHTML=html;
 }
 
@@ -2380,7 +2403,7 @@ function gearManualCalc(){
   const spCur = parseFloat(document.getElementById('g_spindles').value)||8;
   Object.keys(GEAR_MODELS).forEach(k=>{
     const m=GEAR_MODELS[k],sp=m.spindles||spCur,ppi=(m.k||138176)*(b*d)/(a*c)/(m.dial*(m.roller||129.74)),pitch=ppi>0?25.4*sp/(m.div||2)/ppi:0;
-    html+='<div class="result-row"><div style="font-weight:700;width:70px">'+k+(m.spindles?'':'<span class="muted" style="font-size:11px"> '+sp+'锭</span>')+'</div><div style="flex:1;font-size:14px">PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+pitch.toFixed(3)+' mm</b></div></div>';
+    html+='<div class="result-row"><div style="font-weight:700;width:70px">'+k+(m.spindles?'':'<span class="muted" style="font-size:11px"> '+(sp>0?sp+'锭':'锭数未填')+'</span>')+'</div><div style="flex:1;font-size:14px">PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+(pitch>0?pitch.toFixed(3)+' mm':'—')+'</b></div></div>';
   });
   el.innerHTML=html;
 }
