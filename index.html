@@ -132,7 +132,7 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
 }
 .segment button{
   flex:1;padding:7px 0;border:none;border-radius:6.93px;
-  font-size:13px;font-weight:500;cursor:pointer;
+  font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
   background:transparent;color:var(--text2);
   transition:all 0.2s;
 }
@@ -668,15 +668,15 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       <button type="button" data-model="90-3" data-type="single" style="display:none" onclick="gearSetModel(this)">90-3</button>
       <button type="button" data-model="90-13" data-type="single" style="display:none" onclick="gearSetModel(this)">90-13</button>
       <button type="button" data-model="90-21" data-type="single" style="display:none" onclick="gearSetModel(this)">90-21</button>
-      <button type="button" data-model="80系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">80系列</button>
-      <button type="button" data-model="90系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">90系列</button>
-      <button type="button" data-model="100系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">100系列</button>
-      <button type="button" data-model="110系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">110系列</button>
-      <button type="button" data-model="120系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">120系列</button>
-      <button type="button" data-model="130系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">130系列</button>
-      <button type="button" data-model="140系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">140系列</button>
-      <button type="button" data-model="160系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">160系列</button>
-      <button type="button" data-model="168系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">168系列</button>
+      <button type="button" data-model="80系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">80</button>
+      <button type="button" data-model="90系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">90</button>
+      <button type="button" data-model="100系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">100</button>
+      <button type="button" data-model="110系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">110</button>
+      <button type="button" data-model="120系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">120</button>
+      <button type="button" data-model="130系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">130</button>
+      <button type="button" data-model="140系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">140</button>
+      <button type="button" data-model="160系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">160</button>
+      <button type="button" data-model="168系列" data-type="industrial" style="display:none" onclick="gearSetModel(this)">168</button>
     </div>
     <input type="hidden" id="g_dial" value="90">
     <input type="hidden" id="g_spindles" value="8">
@@ -684,13 +684,12 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
     <input type="hidden" id="g_div" value="2">
     <input type="hidden" id="g_type" value="double">
     <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
-      <div id="g_diaCell" class="hidden"><label>滚筒直径 (mm)</label><input id="g_diaIn" type="number" step="0.1" value="90" oninput="gearOnDia()"></div>
-      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定；工业机=π×直径自动计算并直接参与计算"></div>
-      <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
+      <div id="g_diaCell" class="hidden"><label>滚筒直径 (mm)</label><input id="g_diaIn" type="number" step="0.1" placeholder="如 90" oninput="gearOnDia()"></div>
+      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定；工业机=π×直径自动计算"></div>
       <div id="g_spindleCell" class="hidden"><label>锭数（自填）</label><input id="g_spindleIn" type="number" step="1" min="1" placeholder="选填" oninput="gearOnSpindles()"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
-      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）。工业机（官网 series 全系 80/90/100/110/120/130/140/160/168）：滚筒直径可输入，周长=π×直径直接参与计算，公式为 PPI = K×(B×D)/(A×C)/(系列号×π×直径)；K 为实测校准常数（110 系列 90mm 实测 A28/B45/C24/D46→25.0 目标定：80~140 系列共用 K=252412，160 系列 K=504824、168 系列 K=378618）；锭数选填，留空只算目数（节距显示 —）
+      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）。工业机（官网 series 全系 80/90/100/110/120/130/140/160/168）：滚筒直径自填（不预设），周长=π×直径直接参与计算，公式为 PPI = K×(B×D)/(A×C)/(系列号×π×直径)；K 为实测校准常数（110 系列 90mm 实测 A28/B45/C24/D46→25.0 目标定：80~140 系列共用 K=252412，160 系列 K=504824、168 系列 K=378618）；D 齿在下方「挂轮换算」处（默认 46，参与目标匹配）；锭数选填，留空只算目数（节距显示 —）
     </div>
   </div>
   <div class="card">
@@ -2313,14 +2312,14 @@ function gearSetModel(btn){
   document.getElementById('g_dial').value = m.dial;
   document.getElementById('g_k').value = m.k || 138176;
   document.getElementById('g_div').value = m.div || 2;
-  document.getElementById('g_dGear').value = m.dGear || 46;
+  document.getElementById('m_d').value = m.dGear || 46;
   const isInd = m.type === 'industrial';
   document.getElementById('g_diaCell').classList.toggle('hidden', !isInd);
   document.getElementById('g_spindleCell').classList.toggle('hidden', !isInd);
   if (isInd) {
-    // 滚筒直径用户可改，周长 = π×直径 自动计算；锭数默认留空
-    const dia = parseFloat(document.getElementById('g_diaIn').value) || 90;
-    document.getElementById('g_roller').value = (Math.PI * dia).toFixed(2);
+    // 滚筒直径用户自填（不预设），周长 = π×直径 自动计算；锭数默认留空
+    const dia = parseFloat(document.getElementById('g_diaIn').value) || 0;
+    document.getElementById('g_roller').value = dia > 0 ? (Math.PI * dia).toFixed(2) : '';
     document.getElementById('g_spindles').value = parseFloat(document.getElementById('g_spindleIn').value) > 0 ? document.getElementById('g_spindleIn').value : '';
   } else {
     document.getElementById('g_roller').value = m.roller || 129.74;
@@ -2330,7 +2329,7 @@ function gearSetModel(btn){
 }
 function gearOnDia(){
   const d = parseFloat(document.getElementById('g_diaIn').value) || 0;
-  if (d > 0) document.getElementById('g_roller').value = (Math.PI * d).toFixed(2);
+  document.getElementById('g_roller').value = d > 0 ? (Math.PI * d).toFixed(2) : '';
   gearOnParam();
 }
 function gearOnSpindles(){
@@ -2344,14 +2343,14 @@ function gearOnSpindles(){
 }
 function gearGetParams(){
   const type = document.getElementById('g_type').value;
-  const dia = parseFloat(document.getElementById('g_diaIn').value) || 90;
-  // 工业机：周长 = π×直径，直接参与计算
-  const roller = type === 'industrial' ? Math.PI * dia : (parseFloat(document.getElementById('g_roller').value) || 129.74);
+  const dia = parseFloat(document.getElementById('g_diaIn').value) || 0;
+  // 工业机：周长 = π×直径，直接参与计算；直径未填则为 0（后续提示补填）
+  const roller = type === 'industrial' ? (dia > 0 ? Math.PI * dia : 0) : (parseFloat(document.getElementById('g_roller').value) || 129.74);
   return {
     dial: parseFloat(document.getElementById('g_dial').value)||90,
     spindles: parseFloat(document.getElementById('g_spindles').value)||0,
     roller: roller,
-    dGear: parseFloat(document.getElementById('g_dGear').value)||46,
+    dGear: parseFloat(document.getElementById('m_d').value)||46,
     k: parseFloat(document.getElementById('g_k').value)||138176,
     div: parseFloat(document.getElementById('g_div').value)||2,
     type: type
@@ -2376,6 +2375,7 @@ function gearOnPitch(){
 function gearSearch(){
   const p=gearGetParams(),tPpi=parseFloat(document.getElementById('ppiIn').value);
   if(!tPpi||tPpi<=0){document.getElementById('results').innerHTML='<div class="center muted">输入目标目数或节距</div>';document.getElementById('bestCard').classList.add('hidden');return}
+  if(p.type==='industrial'&&p.roller<=0){document.getElementById('results').innerHTML='<div class="center muted">请先填写滚筒直径，周长 = π×直径 自动算出后再匹配</div>';document.getElementById('bestCard').classList.add('hidden');return}
   let scored=GEAR_DATA_RAW.map(g=>{
     const gr=(g[1]*g[3])/(g[0]*g[2]),ppi=p.k*gr/(p.dial*p.roller),pitch=ppi>0?25.4*p.spindles/p.div/ppi:0;
     return{a:g[0],b:g[1],c:g[2],d:g[3],ppi,pitch,dev:Math.abs(ppi-tPpi),devPct:Math.abs(ppi-tPpi)/tPpi*100};
@@ -2397,10 +2397,14 @@ function gearManualCalc(){
   const el=document.getElementById('manualResult');
   if(!(a>0&&b>0&&c>0&&d>0)){el.innerHTML='<div class="muted">输入 A / B / C 齿数后自动计算</div>';return}
   let html='';
-  const spCur = parseFloat(document.getElementById('g_spindles').value)||8;
+  const spCur = parseFloat(document.getElementById('g_spindles').value)||0;
+  const diaCur = parseFloat(document.getElementById('g_diaIn').value)||0;
   Object.keys(GEAR_MODELS).forEach(k=>{
-    const m=GEAR_MODELS[k],sp=m.spindles||spCur,ppi=(m.k||138176)*(b*d)/(a*c)/(m.dial*(m.roller||129.74)),pitch=ppi>0?25.4*sp/(m.div||2)/ppi:0;
-    html+='<div class="result-row"><div style="font-weight:700;width:70px">'+k+(m.spindles?'':'<span class="muted" style="font-size:11px"> '+(sp>0?sp+'锭':'锭数未填')+'</span>')+'</div><div style="flex:1;font-size:14px">PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+(pitch>0?pitch.toFixed(3)+' mm':'—')+'</b></div></div>';
+    const m=GEAR_MODELS[k],sp=m.spindles||spCur;
+    const roller=m.type==='industrial'?(diaCur>0?Math.PI*diaCur:0):(m.roller||129.74);
+    const ppi=roller>0?(m.k||138176)*(b*d)/(a*c)/(m.dial*roller):0;
+    const pitch=ppi>0?25.4*sp/(m.div||2)/ppi:0;
+    html+='<div class="result-row"><div style="font-weight:700;width:70px">'+k.replace('系列','')+(m.spindles?'':'<span class="muted" style="font-size:11px"> '+(sp>0?sp+'锭':'锭数未填')+'</span>')+'</div><div style="flex:1;font-size:14px">'+(ppi>0?'PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+(pitch>0?pitch.toFixed(3)+' mm':'—')+'</b>':'<span class="muted">未填滚筒直径</span>')+'</div></div>';
   });
   el.innerHTML=html;
 }
