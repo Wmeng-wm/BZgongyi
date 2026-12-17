@@ -658,6 +658,7 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
     <div class="segment" id="gearTypeSeg" style="margin-top:0">
       <button type="button" data-type="double" class="active" onclick="gearSetType(this)">双锭机</button>
       <button type="button" data-type="single" onclick="gearSetType(this)">单锭机</button>
+      <button type="button" data-type="industrial" onclick="gearSetType(this)">工业机</button>
     </div>
     <label>机型</label>
     <div class="segment" id="gearModelSeg" style="margin-top:0">
@@ -667,17 +668,18 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
       <button type="button" data-model="90-3" data-type="single" style="display:none" onclick="gearSetModel(this)">90-3</button>
       <button type="button" data-model="90-13" data-type="single" style="display:none" onclick="gearSetModel(this)">90-13</button>
       <button type="button" data-model="90-21" data-type="single" style="display:none" onclick="gearSetModel(this)">90-21</button>
+      <button type="button" data-model="110-8" data-type="industrial" style="display:none" onclick="gearSetModel(this)">110-8</button>
     </div>
     <input type="hidden" id="g_dial" value="90">
     <input type="hidden" id="g_spindles" value="8">
     <input type="hidden" id="g_k" value="138176">
     <input type="hidden" id="g_div" value="2">
     <div class="grid2">
-      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定，不可修改"></div>
+      <div><label>滚筒周长 (mm)</label><input id="g_roller" type="number" step="0.01" value="129.74" readonly title="由机型固定，不可修改；110-8 为校准等效周长"></div>
       <div><label>D齿 (固定)</label><input id="g_dGear" type="number" step="1" value="46" readonly title="由机型固定，不可修改"></div>
     </div>
     <div class="muted mt8 hidden" style="font-size:11px">
-      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）
+      公式：PPI = K × (B×D)/(A×C) / (拨盘 × 滚筒周长) ；Pitch = 25.4 × 锭数 / div / PPI ；K=138176(=127×上传动32×蜗杆34)。锭数=载体数：双锭机(偶数型号)=型号数（90-8→8、80-12→12、80-16→16），单锭机(奇数型号)=锭位数×2（90-3→6、90-13→26、90-21→42）。工业机 110-8：上传动32/蜗杆34固定、拨盘44、真实滚筒φ90mm(周长282.74)，周长栏显示校准等效值154.78（实测 A28/B45/C24/D46→25.0 目标定），D=46，PPI = 8.1159×(B×D)/(A×C)
     </div>
   </div>
   <div class="card">
@@ -2252,17 +2254,21 @@ const GEAR_DATA_RAW = [
 
 // 齿轮参数获取
 // k = 127×上传动×蜗杆（拨盘齿数按 0.4×直径折算已并入），标准机 k=138176（=127×上传动32×蜗杆34）。
-// 机器按型号名称分「双锭机 / 单锭机」两类（type 字段区分，按名称数字奇偶）：
+// 机器按型号名称分「双锭机 / 单锭机 / 工业机」三类（type 字段区分，按名称数字奇偶）：
 //   双锭机（type='double'，偶数型号 8/12/16）：型号数字即载体数 → 90-8→8、80-12→12、80-16→16，div=2。
 //   单锭机（type='single'，奇数型号 3/13/21）：载体数 = 锭位数 × 2 → 90-3→6、90-13→26、90-21→42，div=2。
-// div = 节距结构系数（Pitch = 25.4×锭数/div/PPI）。
+//   工业机（type='industrial'，110 系列）：上传动32/蜗杆34/拨盘44 固定，滚筒φ90mm（周长282.74），
+//     roller 字段 = 校准等效周长 154.78（由实测锚点 A28/B45/C24/D46→25.0 目反推，已折算机内固定传动比），
+//     dial 字段填机器号 110（与实测校准口径一致）。PPI = 8.1159×(B×D)/(A×C)。
+// div = 节距结构系数（Pitch = 25.4×锭数/div/PPI）；roller/dGear 按机型配置。
 const GEAR_MODELS = {
-  '90-8':  { dial: 90, spindles: 8,  k: 138176, div: 2, type: 'double' },
-  '80-12': { dial: 80, spindles: 12, k: 138176, div: 2, type: 'double' },
-  '80-16': { dial: 80, spindles: 16, k: 138176, div: 2, type: 'double' },
-  '90-3':  { dial: 90, spindles: 6,  k: 138176, div: 2, type: 'single' },
-  '90-13': { dial: 90, spindles: 26, k: 138176, div: 2, type: 'single' },
-  '90-21': { dial: 90, spindles: 42, k: 138176, div: 2, type: 'single' }
+  '90-8':  { dial: 90,  spindles: 8,  k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'double' },
+  '80-12': { dial: 80,  spindles: 12, k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'double' },
+  '80-16': { dial: 80,  spindles: 16, k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'double' },
+  '90-3':  { dial: 90,  spindles: 6,  k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'single' },
+  '90-13': { dial: 90,  spindles: 26, k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'single' },
+  '90-21': { dial: 90,  spindles: 42, k: 138176, div: 2, roller: 129.74, dGear: 46, type: 'single' },
+  '110-8': { dial: 110, spindles: 8,  k: 138176, div: 2, roller: 154.78, dGear: 46, type: 'industrial' }
 };
 function gearSetType(btn){
   const type = btn.dataset.type;
@@ -2286,6 +2292,8 @@ function gearSetModel(btn){
   document.getElementById('g_spindles').value = m.spindles;
   document.getElementById('g_k').value = m.k || 138176;
   document.getElementById('g_div').value = m.div || 2;
+  document.getElementById('g_roller').value = m.roller || 129.74;
+  document.getElementById('g_dGear').value = m.dGear || 46;
   gearOnParam();
 }
 function gearGetParams(){
@@ -2331,12 +2339,12 @@ function gearSearch(){
 
 // 手动计算：输入 A/B/C/D 齿数 → 各机型 PPI / 节距
 function gearManualCalc(){
-  const a=parseFloat(document.getElementById('m_a').value),b=parseFloat(document.getElementById('m_b').value),c=parseFloat(document.getElementById('m_c').value),d=parseFloat(document.getElementById('m_d').value)||46,roller=parseFloat(document.getElementById('g_roller').value)||129.74;
+  const a=parseFloat(document.getElementById('m_a').value),b=parseFloat(document.getElementById('m_b').value),c=parseFloat(document.getElementById('m_c').value),d=parseFloat(document.getElementById('m_d').value)||46;
   const el=document.getElementById('manualResult');
   if(!(a>0&&b>0&&c>0&&d>0)){el.innerHTML='<div class="muted">输入 A / B / C 齿数后自动计算</div>';return}
   let html='';
   Object.keys(GEAR_MODELS).forEach(k=>{
-    const m=GEAR_MODELS[k],ppi=(m.k||138176)*(b*d)/(a*c)/(m.dial*roller),pitch=ppi>0?25.4*m.spindles/(m.div||2)/ppi:0;
+    const m=GEAR_MODELS[k],ppi=(m.k||138176)*(b*d)/(a*c)/(m.dial*(m.roller||129.74)),pitch=ppi>0?25.4*m.spindles/(m.div||2)/ppi:0;
     html+='<div class="result-row"><div style="font-weight:700;width:58px">'+k+'</div><div style="flex:1;font-size:14px">PPI <b>'+ppi.toFixed(4)+'</b> · 节距 <b>'+pitch.toFixed(3)+' mm</b></div></div>';
   });
   el.innerHTML=html;
