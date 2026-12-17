@@ -788,16 +788,17 @@ input[readonly]{background:#f5f5f5;color:var(--text2)}
         </table>
         <p style="font-weight:600;margin:4px 0">计米器</p>
         <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px">
-          <tr style="background:#f8f9fa"><td style="padding:4px 8px;font-weight:600;width:110px">C32.01=0.129</td><td style="padding:4px 8px">每转一圈长度（记周长）· 计米基准</td></tr>
-          <tr><td style="padding:4px 8px;font-weight:600">C32.10=0</td><td style="padding:4px 8px">解锁 / 参数权限（允许修改参数）</td></tr>
+          <tr style="background:#f8f9fa"><td style="padding:4px 8px;font-weight:600;width:80px">C32.00=0</td><td style="padding:4px 8px">长度设置</td></tr>
+          <tr><td style="padding:4px 8px;font-weight:600">C32.01=0.129</td><td style="padding:4px 8px">计米倍率</td></tr>
         </table>
         <p style="font-weight:600;margin:4px 0">电机参数</p>
         <table style="width:100%;border-collapse:collapse;font-size:12px">
-          <tr style="background:#f8f9fa"><td style="padding:4px 8px;font-weight:600;width:110px">C01.20=0.37</td><td style="padding:4px 8px">电机功率 kW</td><td style="padding:4px 8px;font-weight:600;width:110px">C01.23=100</td><td style="padding:4px 8px">电机频率 Hz</td></tr>
-          <tr><td style="padding:4px 8px;font-weight:600">C01.24=0.7</td><td style="padding:4px 8px">电机电流 A</td><td style="padding:4px 8px;font-weight:600">C01.25=1500</td><td style="padding:4px 8px">电机转速 rpm</td></tr>
+          <tr style="background:#f8f9fa"><td style="padding:4px 8px;font-weight:600;width:80px">C01.20=0.37</td><td style="padding:4px 8px">额定功率 kW</td><td style="padding:4px 8px;font-weight:600;width:80px">C01.23=100</td><td style="padding:4px 8px">额定频率 Hz</td></tr>
+          <tr><td style="padding:4px 8px;font-weight:600">C01.24=0.7</td><td style="padding:4px 8px">额定电流 A</td><td style="padding:4px 8px;font-weight:600">C01.25=1500</td><td style="padding:4px 8px">额定转速 rpm</td></tr>
+          <tr style="background:#f8f9fa"><td style="padding:4px 8px;font-weight:600">C01.26=2.3</td><td style="padding:4px 8px">额定扭矩 Nm</td><td style="padding:4px 8px;font-weight:600">C01.39=8</td><td style="padding:4px 8px">磁极对数</td></tr>
         </table>
         <p style="font-weight:600;margin:10px 0 4px">海利普 C303 参数总表</p>
-        <div class="alm-note">现场实测（C303 专用计米组）：<b>C32.01</b> 每转一圈长度（记周长）是计米准确度基准，调好后不要随意改动；<b>C32.10</b> 设 0 = 解锁，允许修改参数；<b>C05.4</b> 设 5 = 报警灯控制：启动灭，停机/故障红灯。</div>
+        <div class="alm-note">厂家数据 + 现场实测（C303）：<b>C32.00</b> 长度设置 = 0；<b>C32.01</b> 计米倍率（每转一圈长度/记周长）= 0.129，是计米准确度基准，调好后不要随意改动；<b>C32.10</b> 设 0 = 解锁，允许修改参数；<b>C05.4</b> 设 5 = 报警灯控制：启动灭，停机/故障红灯。</div>
         <input id="hlpQuery" type="text" placeholder="筛选参数：如 C01 / 频率 / 加速 / 电流" autocomplete="off" oninput="hlpRender()">
         <div class="muted" id="hlpCount" style="font-size:11px;margin:6px 0"></div>
         <div id="hlpList" style="max-height:420px;overflow-y:auto"></div>
@@ -2437,6 +2438,8 @@ const HLP_PARAMS=[
 ["C01.23", "电机频率", "20~400", "Hz", "依机型", "运行中不可改\n出厂值依机型"],
 ["C01.24", "电机电流", "取决于电机数据", "A", "依机型", "运行中不可改\n出厂值依机型"],
 ["C01.25", "电机转速", "100~9999", "rpm", "依机型", "运行中不可改\n出厂值依机型"],
+["C01.26", "额定扭矩", "", "Nm", "2.3", "C303 厂家数据（现场 2.3）"],
+["C01.39", "磁极对数", "", "", "8", "C303 厂家数据（现场 8）"],
 ["C01.42", "电机线长度", "0~150", "m", "5", "运行中不可改"],
 ["C01.55", "V/F曲线-V", "0.0~999.9", "V", "—", ""],
 ["C01.56", "V/F曲线-F", "0.0~400.0", "Hz", "—", ""],
@@ -2583,7 +2586,8 @@ const HLP_PARAMS=[
 ["C16.91", "故障字2", "0~0xFFFFFFFFUL", "h", "—", "只读监视"],
 ["C16.92", "警告字1", "0~0xFFFFFFFFUL", "h", "—", "只读监视"],
 ["C16.93", "警告字2", "0~0xFFFFFFFFUL", "h", "—", "只读监视"],
-["C32.01", "每转一圈长度（记周长）", "现场确认：计米轮转一圈对应的长度，用于把圈数换算成米数（实际米数 = 圈数 × C32.01）", "", "现场已设", "C303 专用"],
+["C32.00", "长度设置", "", "", "0", "C303 厂家数据（现场 0）"],
+["C32.01", "计米倍率（每转一圈长度/记周长）", "现场确认：计米轮转一圈对应的长度，用于把圈数换算成米数（实际米数 = 圈数 × C32.01）", "", "现场 0.129", "C303 厂家数据 · 计米基准"],
 ["C32.10", "解锁 / 参数权限", "0：解锁（允许修改参数）", "", "0=解锁", "C303 专用"]
 ];
 function hlpEsc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
